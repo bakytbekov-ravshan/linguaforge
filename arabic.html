@@ -53,6 +53,7 @@
   Озвучка и распознавание используют Web Speech API браузера (лучше всего работает в Google Chrome). Для микрофона разрешите доступ, когда браузер спросит. Оценка произношения приблизительна — это помощник, а не замена живого учителя.
 </footer>
 
+<script src="ayahs.js"></script>
 <script src="quran.js"></script>
 <script>
 /* ============================ ДАННЫЕ ============================ */
@@ -394,6 +395,7 @@ function viewTrainer(){
         <div class="text-slate-200 mt-1">${w.exru}</div>
       </div>
       <div class="mt-3 text-sm"><span class="text-slate-500">Корень / форма:</span> <span class="text-amber-200">${w.root}</span></div>
+      ${quranExample(wkey(t.id,S.idx))}
       <div class="mt-4 flex flex-wrap gap-2">
         <button data-act="listen-ex" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm transition">🔊 Слушать пример</button>
         <button data-act="slow-ex" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm transition">🐢 Медленно</button>
@@ -498,13 +500,50 @@ function viewReview(){
   </div>`;
 }
 
+/* ============================ ИНТЕРВАЛЬНОЕ ПОВТОРЕНИЕ ============================ */
+const INTERVALS = [1,3,7,14,30,90];
+const inDays = n => { const d = new Date(); d.setDate(d.getDate()+n); return d.toLocaleDateString('sv-SE'); };
+let shown = false;
+function dueKeys(){
+  S.srs = S.srs || {};
+  for (const k in S.learned) if (!S.srs[k]) S.srs[k] = {step:0, due:inDays(1)};
+  for (const k in S.srs) if (!S.learned[k]) delete S.srs[k];
+  save();
+  return Object.keys(S.srs).filter(k => S.srs[k].due <= todayStr());
+}
+function wordByKey(k){ const [tid,i] = k.split(':'); return TRACKS.find(t=>t.id===tid)?.words[+i]; }
+function dueCard(){
+  const due = dueKeys().filter(wordByKey);
+  if (!due.length) {
+    const next = Object.values(S.srs).map(v=>v.due).sort()[0];
+    return `<div class="glass rounded-2xl p-5 mb-5"><h2 class="font-semibold text-white">🔁 Повторение</h2><p class="text-sm text-slate-400 mt-1">На сегодня всё. ${next ? 'Следующее: '+next.split('-').reverse().join('.') : 'Выученные слова появятся здесь на следующий день.'}</p></div>`;
+  }
+  const w = wordByKey(due[0]);
+  return `<div class="glass rounded-2xl p-5 mb-5 text-center"><div class="text-sm text-slate-400">🔁 Повторение · осталось ${due.length}</div>
+    <div class="text-xl font-bold my-3">${w[2]}</div>
+    ${shown ? `<div class="ar text-5xl text-white">${w[0]}</div><div class="text-slate-400">${w[1]}</div>
+      <div class="grid grid-cols-2 gap-3 mt-4"><button data-srs="no" data-k="${due[0]}" class="py-3 rounded-xl bg-rose-500 text-white font-semibold">Не помню</button><button data-srs="yes" data-k="${due[0]}" class="py-3 rounded-xl bg-emerald-500 text-slate-900 font-semibold">Знаю</button></div>`
+    : `<p class="text-sm text-slate-400 mb-3">Вспомните это слово по-арабски и произнесите.</p><button data-srs="show" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-900 font-semibold">Показать ответ</button>`}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-srs]'); if (!b) return;
+  if (b.dataset.srs === 'show') shown = true;
+  else {
+    const r = S.srs[b.dataset.k], know = b.dataset.srs === 'yes';
+    r.step = know ? Math.min(INTERVALS.length-1, r.step+1) : 0;
+    r.due = inDays(know ? INTERVALS[r.step] : 1);
+    shown = false; save();
+  }
+  render();
+});
+
 /* ============================ РЕНДЕР И НАВИГАЦИЯ ============================ */
 function render(){
   stopRec();
-  if (view !== 'quran') stopQuran();
+  stopQuran();
   renderNav(); renderStepper();
   const app = $('#app');
-  app.innerHTML = view==='home' ? viewHome() : view==='trainer' ? viewTrainer() : view==='phrases' ? viewPhrases() : view==='quran' ? viewQuran() : viewReview();
+  app.innerHTML = view==='home' ? viewHome() : view==='trainer' ? viewTrainer() : view==='phrases' ? viewPhrases() : view==='quran' ? viewQuran() : dueCard() + viewReview();
 }
 function setView(v, focus=0){
   view = v; S.focus = focus; render();

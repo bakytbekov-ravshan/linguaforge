@@ -54,7 +54,39 @@
     playing = false; paint();
   };
 
-  window.stopQuran = stop;
+  // Пример из Корана к слову тренажёра: настоящие записи обоих чтецов.
+  const exAudio = new Audio(), ex = {};
+  window.stopQuran = () => { exAudio.pause(); stop(); };
+  window.quranExample = (key) => {
+    const a = (window.AYAHS || {})[key];
+    if (!a) return '';
+    const [ref] = a;
+    setTimeout(async () => {
+      if (!ex[ref]) {
+        try {
+          const j = await (await fetch(`https://api.alquran.cloud/v1/ayah/${ref}/editions/quran-uthmani,ru.kuliev`)).json();
+          if (j.code === 200) ex[ref] = [j.data[0].text, j.data[1].text];
+        } catch (e) {}
+      }
+      const el = document.querySelector(`[data-ex="${ref}"]`);
+      if (!el) return;
+      el.children[0].textContent = ex[ref] ? ex[ref][0] : '';
+      el.children[1].textContent = ex[ref] ? ex[ref][1] : 'Текст не загрузился — нужен интернет.';
+    }, 0);
+    return `<div class="mt-4 rounded-xl border border-emerald-500/40 p-4">
+      <div class="text-xs uppercase tracking-wide text-slate-500 mb-2">Это слово (или его корень) в Коране · ${ref}</div>
+      <div data-ex="${ref}"><div class="ar text-2xl text-white">…</div><div class="text-sm text-slate-300 mt-2"></div></div>
+      <div class="text-xs text-slate-500 mt-1">Перевод смыслов: Э. Кулиев</div>
+      <div class="flex flex-wrap gap-2 mt-3">${Object.entries(RECITERS).map(([k, r]) => `<button data-explay="${ref}" data-r="${k}" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-900 font-semibold text-sm">▶ ${k === 'alafasy' ? 'Мишари' : 'Ясир'}</button>`).join('')}</div></div>`;
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-explay]');
+    if (!b) return;
+    const [s, a] = b.dataset.explay.split(':');
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    exAudio.src = `https://everyayah.com/data/${RECITERS[b.dataset.r][1]}/${p3(s)}${p3(a)}.mp3`;
+    exAudio.play().catch(() => toast('Не удалось включить запись. Проверьте интернет.'));
+  });
   window.viewQuran = () => {
     setTimeout(paint, 0);
     const opt = (v, t, cur) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${t}</option>`;

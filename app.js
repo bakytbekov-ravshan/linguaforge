@@ -133,7 +133,7 @@ function updateGlobal() {
   if (window.reviewBadge) reviewBadge();
   const ci = courseInfo();
   const left = Math.max(1, ci.left);
-  $('#gp-pace').textContent = t >= GOAL ? '🎉 Цель по словам достигнута!' : `До дедлайна ${Math.max(0, ci.left)} дн. · нужно ~${Math.ceil((GOAL - t) / left)} слов/день`;
+  $('#gp-pace').textContent = t >= GOAL ? '🎉 Цель по словам достигнута!' : `По 15 слов в день до цели ~${Math.ceil((GOAL - t) / 15)} дн.`;
   renderStatus(); renderCtx();
   $('#chip-streak').textContent = `🔥 ${calcStreak()} дн.`;
   const mc = $('#manual-count'); if (mc) mc.textContent = S.manual;
@@ -711,7 +711,8 @@ function grammarToday() {
 }
 function DAY() { const k = todayKey(); if (!S.days[k]) S.days[k] = { done: {}, sub: {}, text: '' }; return S.days[k]; }
 function wordsToday() { const k = todayKey(); let c = 0; for (const id in S.learned) if (dkey(S.learned[id]) === k) c++; return c + (S.manualLog[k] || 0); }
-const countWords = t => (t || '').trim().split(/\s+/).filter(w => /[A-Za-z]/.test(w)).length;
+// Повторы одного слова не накручивают счёт: не больше двух на каждое разное слово.
+const countWords = t => { const ws = (t || '').toLowerCase().match(/[a-z][a-z'’-]*/g) || []; return Math.min(ws.length, new Set(ws).size * 2); };
 const isDone = n => !!DAY().done[n];
 function curStep() { for (const s of STEPS) if (!isDone(s.n)) return s.n; return 0; }
 function dayLabel() {

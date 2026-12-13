@@ -1,6 +1,6 @@
 // Офлайн-кэш. При каждом изменении файлов приложения увеличивай VERSION.
-const VERSION = 'lf-v3';
-const FILES = ['./', 'index.html', 'arabic.html', 'quran.js', 'themes.css', 'settings.js', 'tailwind.css', 'words.js', 'app.js', 'srs.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'lf-v4';
+const FILES = ['./', 'index.html', 'arabic.html', 'quran.js', 'ayahs.js', 'themes.css', 'settings.js', 'tailwind.css', 'words.js', 'app.js', 'srs.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
