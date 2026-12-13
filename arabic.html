@@ -53,6 +53,7 @@
   Озвучка и распознавание используют Web Speech API браузера (лучше всего работает в Google Chrome). Для микрофона разрешите доступ, когда браузер спросит. Оценка произношения приблизительна — это помощник, а не замена живого учителя.
 </footer>
 
+<script src="quran.js"></script>
 <script>
 /* ============================ ДАННЫЕ ============================ */
 // слово: [арабский, транскрипция, перевод, корень/разбор, пример-ар, пример-транскр., пример-рус]
@@ -283,7 +284,7 @@ function trackTabs(){
 
 /* ============================ ШАПКА ============================ */
 function renderNav(){
-  const items = [['home','🏠 Старт дня'],['trainer','🎯 Тренажёр'],['phrases','💬 Фразы'],['review','📚 Закрепление']];
+  const items = [['home','🏠 Старт дня'],['trainer','🎯 Тренажёр'],['phrases','💬 Фразы'],['review','📚 Закрепление'],['quran','🎧 Тилават']];
   $('#nav').innerHTML = items.map(([id,l])=>`<button data-act="nav" data-id="${id}" class="shrink-0 px-3 py-1.5 rounded-lg text-sm transition ${view===id?'bg-slate-700 text-white':'text-slate-400 hover:text-white'}">${l}</button>`).join('');
 }
 function renderStepper(){
@@ -500,9 +501,10 @@ function viewReview(){
 /* ============================ РЕНДЕР И НАВИГАЦИЯ ============================ */
 function render(){
   stopRec();
+  if (view !== 'quran') stopQuran();
   renderNav(); renderStepper();
   const app = $('#app');
-  app.innerHTML = view==='home' ? viewHome() : view==='trainer' ? viewTrainer() : view==='phrases' ? viewPhrases() : viewReview();
+  app.innerHTML = view==='home' ? viewHome() : view==='trainer' ? viewTrainer() : view==='phrases' ? viewPhrases() : view==='quran' ? viewQuran() : viewReview();
 }
 function setView(v, focus=0){
   view = v; S.focus = focus; render();
