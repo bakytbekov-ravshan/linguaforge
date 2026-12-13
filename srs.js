@@ -83,7 +83,7 @@
 
   $('#backup-save').onclick = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, arabic: localStorage.getItem('arabic_trainer_v1') })], { type: 'application/json' }));
     a.download = `linguaforge-backup-${todayKey()}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -96,6 +96,8 @@
     try { data = JSON.parse(await file.text()); } catch (err) { data = null; }
     if (!obj(data) || !obj(data.learned)) { toast('Это не файл резервной копии LinguaForge'); return; }
     if (!confirm('Заменить текущий прогресс данными из файла?')) return;
+    if (typeof data.arabic === 'string') localStorage.setItem('arabic_trainer_v1', data.arabic);
+    delete data.arabic;
     S = Object.assign(loadState(), data); save(); location.reload();
   };
 

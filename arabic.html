@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Арабский тренажёр: Фикх · Финансы · Коран · Даават</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="tailwind.css">
+<link rel="stylesheet" href="themes.css">
+<script src="settings.js"></script>
+<style>
+  html { scroll-behavior: smooth; }
+  body { background: rgb(var(--bg)); }
+  .ar { font-family: 'Amiri','Scheherazade New','Traditional Arabic',serif; direction: rtl; line-height: 1.9; }
+  .glass { background: rgb(var(--panel) / .92); border: 1px solid rgba(148,163,184,.16); backdrop-filter: blur(6px); }
+  .focus-ring { box-shadow: 0 0 0 2px #34d399, 0 0 28px #34d39933; }
+  .pulse-mic { animation: pulse 1.1s infinite; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(244,63,94,.6)} 70%{box-shadow:0 0 0 14px rgba(244,63,94,0)} 100%{box-shadow:0 0 0 0 rgba(244,63,94,0)} }
+  .fade-in { animation: fade .25s ease; }
+  @keyframes fade { from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none} }
+  ::-webkit-scrollbar { height: 8px; width: 8px } ::-webkit-scrollbar-thumb { background:#334155; border-radius: 8px }
+</style>
+</head>
+<body class="font-sans text-slate-200 min-h-screen">
+
+<header class="sticky top-0 z-30 glass">
+  <div class="max-w-5xl mx-auto px-4 py-3">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="ar text-3xl text-emerald-300 leading-none">عربي</div>
+        <div>
+          <div class="font-semibold text-white leading-tight">Арабский тренажёр</div>
+          <div class="text-xs text-slate-400">Фикх · Исламские финансы · Коран · Даават</div>
+        </div>
+      </div>
+      <div class="w-40 sm:w-64">
+        <div class="flex justify-between text-xs text-slate-400 mb-1"><span>Общий прогресс</span><span id="totalText">0 / 0</span></div>
+        <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden"><div id="totalBar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 transition-all duration-500" style="width:0%"></div></div>
+      </div>
+    </div>
+    <nav class="mt-3 flex gap-1 overflow-x-auto" id="nav"></nav>
+    <div id="stepper" class="mt-3 grid grid-cols-4 gap-2"></div>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-4 py-6" id="app"></main>
+
+<div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden max-w-[90vw] px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-sm shadow-xl"></div>
+
+<footer class="max-w-5xl mx-auto px-4 pb-10 text-xs text-slate-500">
+  Озвучка и распознавание используют Web Speech API браузера (лучше всего работает в Google Chrome). Для микрофона разрешите доступ, когда браузер спросит. Оценка произношения приблизительна — это помощник, а не замена живого учителя.
+</footer>
+
+<script>
+/* ============================ ДАННЫЕ ============================ */
+// слово: [арабский, транскрипция, перевод, корень/разбор, пример-ар, пример-транскр., пример-рус]
+const TRACKS = [
+{ id:'fiqh', name:'Фикх', full:'Исламская юриспруденция', icon:'⚖️', accent:'emerald',
+  words:[
+   ["حُكْمٌ","ḥukm","правовая норма, вердикт","ح-ك-م — «судить, управлять»; от того же корня حِكْمَة (мудрость)","الْحُكْمُ الشَّرْعِيُّ يَنْقَسِمُ إِلَى خَمْسَةِ أَقْسَامٍ","al-ḥukmu ash-sharʿiyyu yanqasimu ilā khamsati aqsām","Шариатская норма делится на пять категорий."],
+   ["فَرْضٌ","farḍ","обязательное (непременная обязанность)","ف-ر-ض — «устанавливать, предписывать»","الصَّلَاةُ فَرْضٌ عَلَى كُلِّ مُسْلِمٍ","aṣ-ṣalātu farḍun ʿalā kulli muslim","Намаз — обязанность каждого мусульманина."],
+   ["وَاجِبٌ","wājib","необходимое, обязательное","و-ج-ب — «быть необходимым»; форма فَاعِل (действ. причастие)","صَدَقَةُ الْفِطْرِ وَاجِبَةٌ عَلَى كُلِّ مُسْلِمٍ","ṣadaqatu l-fiṭri wājibatun ʿalā kulli muslim","Садака аль-фитр обязательна для каждого мусульманина."],
+   ["سُنَّةٌ","sunna","сунна: путь Пророка ﷺ; желательное действие","س-н-ن — «проторять путь, устанавливать обычай»","السِّوَاكُ سُنَّةٌ مُؤَكَّدَةٌ","as-siwāku sunnatun muʾakkada","Использование мисвака — подтверждённая сунна."],
+   ["مُبَاحٌ","mubāḥ","дозволенное (без награды и без греха)","ب-و-ح — «быть открытым, разрешённым»; форма مُفْعَل","الْأَكْلُ مِنَ الطَّيِّبَاتِ مُبَاحٌ","al-aklu mina ṭ-ṭayyibāti mubāḥ","Еда из благих вещей дозволена."],
+   ["مَكْرُوهٌ","makrūh","нежелательное, порицаемое","ك-ر-ه — «не любить, испытывать отвращение»; страд. причастие","الْإِسْرَافُ فِي الْمَاءِ مَكْرُوهٌ","al-isrāfu fī l-māʾi makrūh","Расточительность в воде нежелательна."],
+   ["حَرَامٌ","ḥarām","запретное","ح-ر-م — «запрещать»; от того же корня حَرَم (заповедная территория)","أَكْلُ مَالِ الْيَتِيمِ حَرَامٌ","aklu māli l-yatīmi ḥarām","Присвоение имущества сироты запрещено."],
+   ["طَهَارَةٌ","ṭahāra","чистота, ритуальная чистота","ط-ه-ر — «быть чистым»; существительное-масдар","الطَّهَارَةُ شَرْطٌ لِصِحَّةِ الصَّلَاةِ","aṭ-ṭahāratu sharṭun li-ṣiḥḥati ṣ-ṣalāh","Чистота — условие действительности намаза."],
+   ["صَلَاةٌ","ṣalāt","молитва, намаз","ص-ل-و — «молиться, быть связанным с…»","أُصَلِّي الْفَجْرَ فِي الْمَسْجِدِ","uṣallī l-fajra fī l-masjid","Я совершаю утренний намаз в мечети."],
+   ["شَرْطٌ","sharṭ","условие","ش-ر-ط — «ставить условие, отмечать»; мн. ч. شُرُوط","اسْتِقْبَالُ الْقِبْلَةِ شَرْطٌ لِلصَّلَاةِ","istiqbālu l-qibla sharṭun li-ṣ-ṣalāh","Обращение к кибле — условие намаза."],
+   ["رُكْنٌ","rukn","столп, неотъемлемая часть","ر-ك-ن — «опираться, полагаться»; мн. ч. أَرْكَان","الرُّكُوعُ رُكْنٌ مِنْ أَرْكَانِ الصَّلَاةِ","ar-rukūʿu ruknun min arkāni ṣ-ṣalāh","Поясной поклон — один из столпов намаза."],
+   ["وُضُوءٌ","wuḍūʾ","малое омовение","و-ض-أ — «быть чистым, светлым»","الْوُضُوءُ يَسْبِقُ الصَّلَاةَ","al-wuḍūʾu yasbiqu ṣ-ṣalāh","Омовение предшествует намазу."]
+  ],
+  phrases:[
+   ["هَلْ هَذَا الْفِعْلُ فَرْضٌ أَمْ سُنَّةٌ؟","hal hādhā l-fiʿlu farḍun am sunna?","Это действие обязательное или сунна?","Вопрос учителю на уроке фикха"],
+   ["مَا حُكْمُ هَذِهِ الْمَسْأَلَةِ؟","mā ḥukmu hādhihi l-masʾala?","Каково решение по этому вопросу?","Обсуждение практического случая"],
+   ["هَلْ وُضُوئِي صَحِيحٌ؟","hal wuḍūʾī ṣaḥīḥ?","Моё омовение действительно?","Уточнение у знающего человека"],
+   ["مَتَى يَدْخُلُ وَقْتُ صَلَاةِ الظُّهْرِ؟","matā yadkhulu waqtu ṣalāti ẓ-ẓuhr?","Когда наступает время полуденного намаза?","В мечети, перед молитвой"]
+  ]},
+{ id:'fin', name:'Исламские финансы', full:'Исламское финансирование', icon:'🏦', accent:'amber',
+  words:[
+   ["مُرَابَحَةٌ","murābaḥa","продажа с оговорённой наценкой","ر-ب-ح — «получать прибыль»; форма III (مُفَاعَلَة) — взаимная сделка","اشْتَرَى الْبَنْكُ السَّيَّارَةَ وَبَاعَهَا بِالْمُرَابَحَةِ","ishtarā l-banku s-sayyārata wa-bāʿahā bil-murābaḥa","Банк купил автомобиль и продал его по мурабахе."],
+   ["مُضَارَبَةٌ","muḍāraba","партнёрство: капитал одной стороны, труд другой","ض-ر-ب — «ударять; ходить с торговлей»; форма III","فِي الْمُضَارَبَةِ يُقَدِّمُ رَبُّ الْمَالِ رَأْسَ الْمَالِ وَيُقَدِّمُ الْمُضَارِبُ الْعَمَلَ","fī l-muḍārabati yuqaddimu rabbu l-māli raʾsa l-māl wa-yuqaddimu l-muḍāribu l-ʿamal","В мудараба владелец средств даёт капитал, а мудариб — труд."],
+   ["مُشَارَكَةٌ","mushāraka","партнёрство с вкладом обеих сторон","ش-ر-ك — «участвовать, делить»; форма III; родственные: شَرِكَة (компания), شَرِيك (партнёр)","فِي الْمُشَارَكَةِ يَشْتَرِكُ الشُّرَكَاءُ فِي رَأْسِ الْمَالِ وَالْإِدَارَةِ","fī l-mushārakati yashtariku sh-shurakāʾu fī raʾsi l-māli wa-l-idāra","В мушараке партнёры участвуют и в капитале, и в управлении."],
+   ["إِجَارَةٌ","ijāra","аренда, лизинг","أ-ج-ر — «вознаграждение, плата»; от того же корня أَجْر (награда)","عَقْدُ الْإِجَارَةِ يَنْقُلُ مَنْفَعَةَ الْعَيْنِ لَا مِلْكِيَّتَهَا","ʿaqdu l-ijārati yanqulu manfaʿata l-ʿayni lā milkiyyatahā","Договор иджары передаёт пользование вещью, но не собственность."],
+   ["صُكُوكٌ","ṣukūk","исламские ценные бумаги (сукук)","ص-ك-ك — «документ, свидетельство»; мн. ч. от صَكّ (ср. англ. «check»)","أَصْدَرَتِ الشَّرِكَةُ صُكُوكًا إِسْلَامِيَّةً","aṣdarati sh-sharikatu ṣukūkan islāmiyya","Компания выпустила исламские сукук."],
+   ["رِبًا","ribā","риба: ростовщический прирост, запретный процент","ر-ب-و — «расти, увеличиваться»","حَرَّمَ اللَّهُ الرِّبَا","ḥarrama llāhu r-ribā","Аллах запретил рибу."],
+   ["غَرَرٌ","gharar","неопределённость, чрезмерный риск в сделке","غ-ر-ر — «вводить в заблуждение, рисковать»","الْغَرَرُ الْفَاحِشُ يُفْسِدُ الْعَقْدَ","al-ghararu l-fāḥishu yufsidu l-ʿaqd","Чрезмерная неопределённость портит договор."],
+   ["تَمْوِيلٌ","tamwīl","финансирование","م-و-ل — «иметь имущество»; от مَال (имущество, деньги); форма II (تَفْعِيل)","التَّمْوِيلُ الْإِسْلَامِيُّ يَرْتَبِطُ بِالْأُصُولِ الْحَقِيقِيَّةِ","at-tamwīlu l-islāmiyyu yartabiṭu bil-uṣūli l-ḥaqīqiyya","Исламское финансирование привязано к реальным активам."],
+   ["زَكَاةٌ","zakāh","закят — обязательный очистительный налог","ز-ك-و — «очищаться, расти»","تُخْرِجُ الشَّرِكَةُ الزَّكَاةَ كُلَّ سَنَةٍ","tukhriju sh-sharikatu z-zakāta kulla sana","Компания выплачивает закят каждый год."],
+   ["عَقْدٌ","ʿaqd","договор, контракт","ع-ق-د — «завязывать узел»; мн. ч. عُقُود","يَجِبُ أَنْ يَكُونَ الْعَقْدُ وَاضِحًا","yajibu an yakūna l-ʿaqdu wāḍiḥā","Договор должен быть ясным."],
+   ["رَأْسُ الْمَالِ","raʾsu l-māl","капитал","идафа (притяжательная конструкция): رَأْس «голова» + مَال «имущество» → «главное имущество»","رَأْسُ الْمَالِ مِئَةُ أَلْفِ دُولَارٍ","raʾsu l-māli miʾatu alfi dūlār","Капитал — сто тысяч долларов."],
+   ["رِبْحٌ","ribḥ","прибыль","ر-ب-ح — тот же корень, что в مُرَابَحَة","نَقْتَسِمُ الرِّبْحَ بِالنِّسْبَةِ الْمُتَّفَقِ عَلَيْهَا","naqtasimu r-ribḥa bin-nisbati l-muttafaqi ʿalayhā","Мы делим прибыль в оговорённой пропорции."]
+  ],
+  phrases:[
+   ["مَا الْفَرْقُ بَيْنَ الْمُرَابَحَةِ وَالْقَرْضِ؟","mā l-farqu bayna l-murābaḥati wa-l-qarḍ?","В чём разница между мурабахой и займом?","Консультация в исламском банке"],
+   ["هَلْ هَذَا الْعَقْدُ خَالٍ مِنَ الرِّبَا؟","hal hādhā l-ʿaqdu khālin mina r-ribā?","Этот договор свободен от рибы?","Проверка условий контракта"],
+   ["كَمْ نِسْبَةُ الرِّبْحِ فِي هَذِهِ الْمُضَارَبَةِ؟","kam nisbatu r-ribḥi fī hādhihi l-muḍāraba?","Какова доля прибыли в этой мудараба?","Переговоры с партнёром"],
+   ["نُرِيدُ تَمْوِيلًا مُوَافِقًا لِلشَّرِيعَةِ","nurīdu tamwīlan muwāfiqan lish-sharīʿa","Нам нужно шариат-совместимое финансирование.","Обращение в финансовую компанию"]
+  ]},
+{ id:'quran', name:'Коран', full:'Коран и его изучение', icon:'📖', accent:'sky',
+  words:[
+   ["آيَةٌ","āya","аят (стих); знамение","أ-ي-ي — «знак»; мн. ч. آيَات","قَرَأْتُ آيَةً مِنْ سُورَةِ الْبَقَرَةِ","qaraʾtu āyatan min sūrati l-baqara","Я прочитал аят из суры аль-Бакара."],
+   ["سُورَةٌ","sūra","сура","س-و-ر — «ограда, стена»; мн. ч. سُوَر","فِي الْقُرْآنِ مِئَةٌ وَأَرْبَعَ عَشْرَةَ سُورَةً","fī l-qurʾāni miʾatun wa-arbaʿa ʿashrata sūra","В Коране 114 сур."],
+   ["جُزْءٌ","juzʾ","джуз — одна из 30 частей Корана","ج-ز-أ — «делить на части»; мн. ч. أَجْزَاء","يَنْقَسِمُ الْقُرْآنُ إِلَى ثَلَاثِينَ جُزْءًا","yanqasimu l-qurʾānu ilā thalāthīna juzʾā","Коран делится на тридцать джузов."],
+   ["تَجْوِيدٌ","tajwīd","таджвид — правила правильного и красивого чтения","ج-و-د — «быть превосходным»; форма II (تَفْعِيل) — «делать совершенным»","التَّجْوِيدُ يُحَسِّنُ تِلَاوَةَ الْقُرْآنِ","at-tajwīdu yuḥassinu tilāwata l-qurʾān","Таджвид улучшает чтение Корана."],
+   ["حِفْظٌ","ḥifẓ","заучивание наизусть; сохранение","ح-ف-ظ — «хранить, беречь»","أَحْفَظُ صَفْحَةً مِنَ الْقُرْآنِ كُلَّ يَوْمٍ","aḥfaẓu ṣafḥatan mina l-qurʾāni kulla yawm","Я заучиваю страницу Корана каждый день."],
+   ["تَرْتِيلٌ","tartīl","тартиль — размеренное, чёткое чтение","ر-ت-ل — «располагать в порядке»; форма II","رَتِّلِ الْقُرْآنَ تَرْتِيلًا","rattili l-qurʾāna tartīlā","Читай Коран размеренно (ср. 73:4)."],
+   ["تَفْسِيرٌ","tafsīr","тафсир — толкование","ف-س-ر — «разъяснять, раскрывать»; форма II","أَقْرَأُ تَفْسِيرَ الْآيَةِ بَعْدَ التِّلَاوَةِ","aqraʾu tafsīra l-āyati baʿda t-tilāwa","Я читаю толкование аята после чтения."],
+   ["تِلَاوَةٌ","tilāwa","тилява — чтение (Корана)","ت-ل-و — «следовать, читать вслед»","تِلَاوَةُ الْقُرْآنِ عِبَادَةٌ","tilāwatu l-qurʾāni ʿibāda","Чтение Корана — поклонение."],
+   ["مُصْحَفٌ","muṣḥaf","мусхаф — список Корана в виде книги","ص-ح-ف — «лист, страница»; от صَحِيفَة (свиток)","أَمْسَكْتُ الْمُصْحَفَ بِيَدَيَّ","amsaktu l-muṣḥafa bi-yadayya","Я взял Мусхаф обеими руками."],
+   ["قَارِئٌ","qāriʾ","чтец, кари","ق-ر-أ — «читать»; от того же корня قُرْآن","هَذَا قَارِئٌ مُجِيدٌ","hādhā qāriʾun mujīd","Это искусный чтец."],
+   ["حَافِظٌ","ḥāfiẓ","хафиз — знающий Коран наизусть","ح-ف-ظ — действ. причастие от حَفِظَ","أَخِي حَافِظٌ لِلْقُرْآنِ كُلِّهِ","akhī ḥāfiẓun lil-qurʾāni kullih","Мой брат знает весь Коран наизусть."],
+   ["وَقْفٌ","waqf","остановка при чтении (также: вакф, пожертвование)","و-ق-ف — «стоять, останавливаться»","يَقِفُ الْقَارِئُ عِنْدَ عَلَامَةِ الْوَقْفِ","yaqifu l-qāriʾu ʿinda ʿalāmati l-waqf","Чтец останавливается у знака остановки."]
+  ],
+  phrases:[
+   ["أُرِيدُ أَنْ أَحْفَظَ جُزْءَ عَمَّ","urīdu an aḥfaẓa juzʾa ʿamma","Я хочу выучить наизусть джуз «Амма».","Разговор с наставником по хифзу"],
+   ["هَلْ تُصَحِّحُ لِي تِلَاوَتِي؟","hal tuṣaḥḥiḥu lī tilāwatī?","Не могли бы вы исправить моё чтение?","На занятии по таджвиду"],
+   ["مَا تَفْسِيرُ هَذِهِ الْآيَةِ؟","mā tafsīru hādhihi l-āya?","Каково толкование этого аята?","Вопрос на уроке тафсира"],
+   ["اقْرَأْ بِتَرْتِيلٍ مِنْ فَضْلِكَ","iqraʾ bi-tartīlin min faḍlik","Читай, пожалуйста, размеренно.","Просьба к ученику"]
+  ]},
+{ id:'dawah', name:'Даават', full:'Призыв, разъяснение, общение', icon:'🕊️', accent:'violet',
+  words:[
+   ["دَعْوَةٌ","daʿwa","даават: призыв, приглашение","د-ع-و — «звать, призывать»","الدَّعْوَةُ إِلَى اللَّهِ مَسْؤُولِيَّةٌ","ad-daʿwatu ilā llāhi masʾūliyya","Призыв к Аллаху — это ответственность."],
+   ["حِكْمَةٌ","ḥikma","мудрость","ح-ك-م — тот же корень, что в حُكْم (норма, решение)","ادْعُ إِلَى سَبِيلِ رَبِّكَ بِالْحِكْمَةِ","udʿu ilā sabīli rabbika bil-ḥikma","Призывай на путь твоего Господа с мудростью (ср. 16:125)."],
+   ["مَوْعِظَةٌ حَسَنَةٌ","mawʿiẓa ḥasana","добрая проповедь, доброе наставление","و-ع-ظ — «наставлять»; + حَسَنَة (ح-س-н — «быть добрым»); существительное + прилагательное","نَدْعُو بِالْمَوْعِظَةِ الْحَسَنَةِ","nadʿū bil-mawʿiẓati l-ḥasana","Мы призываем с добрым наставлением."],
+   ["نَصِيحَةٌ","naṣīḥa","искренний совет","ن-ص-ح — «быть искренним, желать добра»","الدِّينُ النَّصِيحَةُ","ad-dīnu n-naṣīḥa","Религия — это искренний совет (хадис)."],
+   ["تَذْكِيرٌ","tadhkīr","напоминание","ذ-ك-ر — «помнить, упоминать»; форма II","التَّذْكِيرُ يَنْفَعُ الْمُؤْمِنِينَ","at-tadhkīru yanfaʿu l-muʾminīn","Напоминание приносит пользу верующим."],
+   ["بَشِيرٌ","bashīr","вестник радости","ب-ش-ر — «радовать вестью»; форма فَعِيل","أَرْسَلَهُ اللَّهُ بَشِيرًا وَنَذِيرًا","arsalahu llāhu bashīran wa-nadhīrā","Аллах послал его как вестника радости и предостерегающего."],
+   ["نَذِيرٌ","nadhīr","предостерегающий","ن-ذ-ر — «предупреждать»; форма فَعِيل","النَّذِيرُ يُحَذِّرُ قَوْمَهُ مِنَ الْغَفْلَةِ","an-nadhīru yuḥadhdhiru qawmahu mina l-ghafla","Предостерегающий предупреждает свой народ о беспечности."],
+   ["دَاعِيَةٌ","dāʿiya","проповедник, призывающий","د-ع-و — действ. причастие, ж. р. форма для обозначения профессии","الدَّاعِيَةُ الْحَكِيمُ يَبْدَأُ بِالرِّفْقِ","ad-dāʿiyatu l-ḥakīmu yabdaʾu bir-rifq","Мудрый проповедник начинает с мягкости."],
+   ["حِوَارٌ","ḥiwār","диалог, беседа","ح-و-ر — «возвращаться, отвечать»; форма III (مُحَاوَرَة)","الْحِوَارُ الْهَادِئُ يَفْتَحُ الْقُلُوبَ","al-ḥiwāru l-hādiʾu yaftaḥu l-qulūb","Спокойный диалог открывает сердца."],
+   ["رِفْقٌ","rifq","мягкость, деликатность","ر-ف-ق — «быть мягким, обходительным»","الرِّفْقُ أَسَاسُ الدَّعْوَةِ","ar-rifqu asāsu d-daʿwa","Мягкость — основа даввата."],
+   ["صَبْرٌ","ṣabr","терпение","ص-ب-ر — «терпеть, выдерживать»","الدَّاعِيَةُ يَحْتَاجُ إِلَى الصَّبْرِ","ad-dāʿiyatu yaḥtāju ilā ṣ-ṣabr","Проповеднику нужно терпение."],
+   ["أُسْوَةٌ","uswa","пример для подражания","أ-س-و — «следовать примеру, утешать»","لَكُمْ فِي رَسُولِ اللَّهِ أُسْوَةٌ حَسَنَةٌ","lakum fī rasūli llāhi uswatun ḥasana","В Посланнике Аллаха для вас прекрасный пример (ср. 33:21)."]
+  ],
+  phrases:[
+   ["السَّلَامُ عَلَيْكُمْ، هَلْ يُمْكِنُنِي أَنْ أَتَحَدَّثَ مَعَكَ؟","as-salāmu ʿalaykum, hal yumkinunī an ataḥaddatha maʿak?","Мир вам! Могу я поговорить с вами?","Начало доброжелательной беседы"],
+   ["نَدْعُو بِالْحِكْمَةِ وَالْمَوْعِظَةِ الْحَسَنَةِ","nadʿū bil-ḥikmati wal-mawʿiẓati l-ḥasana","Мы призываем с мудростью и добрым наставлением.","Объяснение подхода"],
+   ["جَزَاكَ اللَّهُ خَيْرًا عَلَى نَصِيحَتِكَ","jazāka llāhu khayran ʿalā naṣīḥatik","Да воздаст тебе Аллах благом за твой совет.","Благодарность собеседнику"],
+   ["مَا رَأْيُكَ أَنْ نَتَحَاوَرَ بِهُدُوءٍ؟","mā raʾyuka an nataḥāwara bi-hudūʾ?","Как ты смотришь на то, чтобы обсудить это спокойно?","Когда разговор накаляется"]
+  ]}
+];
+const ACCENTS = {
+  emerald:{text:'text-emerald-300', bg:'bg-emerald-500', soft:'bg-emerald-500/15', border:'border-emerald-400/50'},
+  amber:{text:'text-amber-300', bg:'bg-amber-500', soft:'bg-amber-500/15', border:'border-amber-400/50'},
+  sky:{text:'text-sky-300', bg:'bg-sky-500', soft:'bg-sky-500/15', border:'border-sky-400/50'},
+  violet:{text:'text-violet-300', bg:'bg-violet-500', soft:'bg-violet-500/15', border:'border-violet-400/50'}
+};
+const STEPS = [
+  {n:1, title:'Новые слова', desc:'Слово с огласовками, транскрипция, перевод, озвучка', icon:'🔤'},
+  {n:2, title:'Контекст', desc:'Пример в предложении и разбор корня', icon:'🧩'},
+  {n:3, title:'Голос', desc:'Повторите в микрофон и проверьте произношение', icon:'🎙️'},
+  {n:4, title:'Закрепление', desc:'Отметьте выученное и повторите в тесте', icon:'✅'}
+];
+const TOTAL_WORDS = TRACKS.reduce((s,t)=>s+t.words.length,0);
+
+/* ============================ СОСТОЯНИЕ ============================ */
+const LS_KEY = 'arabic_trainer_v1';
+const todayStr = () => new Date().toLocaleDateString('sv-SE');
+let S = { track:'fiqh', idx:0, learned:{}, phr:{}, day:{date:todayStr(), done:[false,false,false,false]}, focus:0 };
+try { const raw = localStorage.getItem(LS_KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch(e){}
+if (!S.day || S.day.date !== todayStr()) S.day = {date:todayStr(), done:[false,false,false,false]};
+S.focus = 0;
+let view = 'home';
+const save = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch(e){} };
+const track = () => TRACKS.find(t=>t.id===S.track);
+const wkey = (tid,i) => tid+':'+i;
+const isLearned = (tid,i) => !!S.learned[wkey(tid,i)];
+const learnedCount = tid => TRACKS.find(t=>t.id===tid).words.filter((_,i)=>isLearned(tid,i)).length;
+const totalLearned = () => TRACKS.reduce((s,t)=>s+learnedCount(t.id),0);
+const $ = s => document.querySelector(s);
+
+function toast(msg, ms=3500){
+  const el = $('#toast'); el.textContent = msg; el.classList.remove('hidden');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>el.classList.add('hidden'), ms);
+}
+function markStep(i){
+  if (!S.day.done[i]) { S.day.done[i] = true; save(); renderStepper(); if (view==='home') render(); }
+}
+
+/* ============================ ОЗВУЧКА ============================ */
+let voices = [], lastUtter = null;
+const synthOK = 'speechSynthesis' in window;
+function loadVoices(){ if (synthOK) voices = speechSynthesis.getVoices(); }
+if (synthOK) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function arVoice(){
+  return voices.find(v=>v.lang.replace('_','-').toLowerCase()==='ar-sa') || voices.find(v=>v.lang.toLowerCase().startsWith('ar'));
+}
+function speak(text, rate=1){
+  if (!synthOK) { toast('Ваш браузер не поддерживает озвучку. Используйте Google Chrome.'); return false; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ar-SA'; u.rate = rate; u.pitch = 1;
+  const v = arVoice(); if (v) u.voice = v;
+  else toast('Арабский голос в системе не найден. Добавьте арабский язык/голос в настройках ОС (Windows: Язык и регион → Арабский → Речь), затем перезапустите Chrome.', 6500);
+  lastUtter = u; speechSynthesis.speak(u);
+  return true;
+}
+
+/* ============================ РАСПОЗНАВАНИЕ И СРАВНЕНИЕ ============================ */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function normAr(s){
+  return (s||'')
+    .replace(/[ً-ٰٟـۖ-ۭ]/g,'')   // огласовки, татвил
+    .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+    .replace(/[؟?،,.!:;«»"'()\-]/g,' ').replace(/\s+/g,' ').trim();
+}
+function lev(a,b){
+  const m=a.length,n=b.length; if(!m) return n; if(!n) return m;
+  let prev = Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){
+    const cur=[i];
+    for(let j=1;j<=n;j++) cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    prev=cur;
+  }
+  return prev[n];
+}
+function similarity(a,b){
+  a = normAr(a); b = normAr(b);
+  if (!a && !b) return 100; if (!a || !b) return 0;
+  return Math.round((1 - lev(a,b)/Math.max(a.length,b.length))*100);
+}
+let activeRec = null;
+function stopRec(){ if (activeRec) { try{activeRec.abort();}catch(e){} activeRec = null; } }
+
+function checkVoice(target, btn, resEl, onScore){
+  if (!SR) { resEl.innerHTML = box('red','Распознавание речи не поддерживается этим браузером. Откройте страницу в Google Chrome.'); return; }
+  if (activeRec) { stopRec(); resetMicBtns(); return; }
+  if (synthOK) speechSynthesis.cancel();
+  const rec = new SR();
+  rec.lang = 'ar-SA'; rec.interimResults = false; rec.maxAlternatives = 5; rec.continuous = false;
+  activeRec = rec;
+  btn.classList.add('pulse-mic'); btn.dataset.busy = '1';
+  btn.querySelector('.lbl').textContent = 'Слушаю… говорите';
+  resEl.innerHTML = box('slate','🎙️ Говорите сейчас. Произнесите фразу чётко, затем сделайте паузу.');
+  let got = false;
+  rec.onresult = ev => {
+    got = true;
+    const alts = Array.from(ev.results[0]).map(a=>a.transcript);
+    let best = alts[0], bs = -1;
+    alts.forEach(t=>{ const sc = similarity(target,t); if (sc>bs){bs=sc; best=t;} });
+    const cls = bs>=75 ? 'green' : bs>=50 ? 'amber' : 'red';
+    const verdict = bs>=75 ? '✅ Отлично! Произношение распознано верно.' : bs>=50 ? '🟡 Близко. Послушайте медленную версию и повторите.' : '❌ Пока не совпало. Послушайте эталон (медленно) и попробуйте ещё раз.';
+    resEl.innerHTML = box(cls, `
+      <div class="flex items-center justify-between gap-3"><div class="font-semibold">${verdict}</div><div class="text-2xl font-bold">${bs}%</div></div>
+      <div class="mt-2 text-sm opacity-90">Микрофон услышал:</div>
+      <div class="ar text-2xl">${best}</div>
+      <div class="mt-1 text-xs opacity-70">Сравнение идёт без огласовок (Chrome обычно возвращает текст без харакатов).</div>`);
+    onScore && onScore(bs);
+  };
+  rec.onerror = e => {
+    got = true;
+    const map = {'not-allowed':'Доступ к микрофону запрещён. Разрешите микрофон в адресной строке Chrome (значок замка).','service-not-allowed':'Сервис распознавания недоступен/заблокирован. Откройте файл через Chrome и разрешите микрофон.','no-speech':'Речь не обнаружена. Нажмите кнопку и говорите сразу после появления «Слушаю…».','audio-capture':'Микрофон не найден. Подключите микрофон и повторите.','network':'Нет связи с сервисом распознавания Chrome (нужен интернет).','aborted':'Прослушивание остановлено.'};
+    resEl.innerHTML = box(e.error==='aborted'?'slate':'red', map[e.error] || ('Ошибка распознавания: '+e.error));
+  };
+  rec.onend = () => { activeRec = null; resetMicBtns(); if(!got) resEl.innerHTML = box('slate','Ничего не распознано. Попробуйте ещё раз.'); };
+  try { rec.start(); } catch(e){ activeRec=null; resetMicBtns(); }
+}
+function resetMicBtns(){
+  document.querySelectorAll('[data-act="mic"]').forEach(b=>{ b.classList.remove('pulse-mic'); delete b.dataset.busy; const l=b.querySelector('.lbl'); if(l) l.textContent='Повторить и проверить (Микрофон)'; });
+}
+function box(color, html){
+  const c = {green:'bg-emerald-500/15 border-emerald-400/60 text-emerald-200', red:'bg-rose-500/15 border-rose-400/60 text-rose-200', amber:'bg-amber-500/15 border-amber-400/60 text-amber-200', slate:'bg-slate-800/70 border-slate-600 text-slate-300'}[color];
+  return `<div class="fade-in rounded-xl border ${c} p-3 text-sm">${html}</div>`;
+}
+
+/* ============================ ОБЩИЕ КОМПОНЕНТЫ ============================ */
+function speakButtons(ctx, idx=''){
+  return `<div class="flex flex-wrap gap-2">
+    <button data-act="listen" data-ctx="${ctx}" data-i="${idx}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-semibold text-sm transition">🔊 Слушать</button>
+    <button data-act="slow" data-ctx="${ctx}" data-i="${idx}" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-medium text-sm transition">🐢 Медленно (0.65x)</button>
+    <button data-act="mic" data-ctx="${ctx}" data-i="${idx}" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-semibold text-sm transition"><span class="lbl">Повторить и проверить (Микрофон)</span></button>
+  </div>`;
+}
+function trackTabs(){
+  return `<div class="flex gap-2 overflow-x-auto pb-1">` + TRACKS.map(t=>{
+    const a = ACCENTS[t.accent], on = t.id===S.track;
+    return `<button data-act="track" data-id="${t.id}" class="shrink-0 px-4 py-2 rounded-xl border text-sm font-medium transition ${on ? a.soft+' '+a.border+' '+a.text : 'border-slate-700 text-slate-400 hover:text-white hover:border-slate-500'}">${t.icon} ${t.name} <span class="opacity-60 ml-1">${learnedCount(t.id)}/${t.words.length}</span></button>`;
+  }).join('') + `</div>`;
+}
+
+/* ============================ ШАПКА ============================ */
+function renderNav(){
+  const items = [['home','🏠 Старт дня'],['trainer','🎯 Тренажёр'],['phrases','💬 Фразы'],['review','📚 Закрепление']];
+  $('#nav').innerHTML = items.map(([id,l])=>`<button data-act="nav" data-id="${id}" class="shrink-0 px-3 py-1.5 rounded-lg text-sm transition ${view===id?'bg-slate-700 text-white':'text-slate-400 hover:text-white'}">${l}</button>`).join('');
+}
+function renderStepper(){
+  $('#stepper').innerHTML = STEPS.map((s,i)=>{
+    const done = S.day.done[i];
+    return `<button data-act="gostep" data-i="${i}" class="text-left rounded-lg px-2.5 py-1.5 border transition ${done?'bg-emerald-500/15 border-emerald-500/50':'border-slate-700 hover:border-slate-500'}">
+      <div class="flex items-center gap-1.5 text-xs"><span class="w-5 h-5 rounded-full grid place-items-center text-[11px] font-bold ${done?'bg-emerald-400 text-slate-900':'bg-slate-700 text-slate-300'}">${done?'✓':s.n}</span><span class="${done?'text-emerald-300':'text-slate-300'} truncate">${s.title}</span></div></button>`;
+  }).join('');
+  const tl = totalLearned();
+  $('#totalText').textContent = `${tl} / ${TOTAL_WORDS}`;
+  $('#totalBar').style.width = (tl/TOTAL_WORDS*100)+'%';
+}
+
+/* ============================ ЭКРАН: СТАРТ ДНЯ ============================ */
+function nextStepIndex(){ const i = S.day.done.findIndex(d=>!d); return i; }
+function viewHome(){
+  const ni = nextStepIndex();
+  const all = ni === -1;
+  return `<div class="fade-in space-y-6">
+    <section class="glass rounded-2xl p-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold text-white">Старт дня</h1>
+          <p class="text-slate-400 mt-1">Идите по ступенькам 1 → 2 → 3 → 4. Отметки сохраняются на сегодня (${S.day.date}).</p>
+        </div>
+        <button data-act="now" class="px-5 py-3 rounded-xl font-semibold ${all?'bg-slate-700 text-slate-200':'bg-emerald-500 hover:bg-emerald-400 text-slate-900'} transition shadow-lg shadow-emerald-500/10">
+          ${all ? '🎉 Все шаги сделаны — ещё слово?' : '👉 Что делать сейчас? <span class="opacity-70">(Шаг '+(ni+1)+')</span>'}
+        </button>
+      </div>
+    </section>
+
+    <section class="grid sm:grid-cols-2 gap-4">
+      ${STEPS.map((s,i)=>{
+        const done = S.day.done[i], cur = i===ni;
+        return `<div class="glass rounded-2xl p-5 border ${cur?'border-emerald-400/60 focus-ring':'border-transparent'}">
+          <div class="flex items-start gap-3">
+            <div class="w-11 h-11 shrink-0 rounded-xl grid place-items-center text-xl ${done?'bg-emerald-500/20':'bg-slate-800'}">${done?'✅':s.icon}</div>
+            <div class="flex-1">
+              <div class="text-xs uppercase tracking-wide text-slate-500">Шаг ${s.n}</div>
+              <div class="font-semibold text-white">${s.title}</div>
+              <div class="text-sm text-slate-400 mt-0.5">${s.desc}</div>
+            </div>
+          </div>
+          <div class="mt-4 flex gap-2">
+            <button data-act="gostep" data-i="${i}" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm transition">Перейти к шагу</button>
+            <button data-act="togglestep" data-i="${i}" class="px-3 py-1.5 rounded-lg border border-slate-600 text-sm text-slate-300 hover:border-slate-400 transition">${done?'Снять отметку':'Отметить вручную'}</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </section>
+
+    <section class="glass rounded-2xl p-6">
+      <h2 class="font-semibold text-white mb-3">💡 Как пользоваться</h2>
+      <ol class="space-y-2 text-sm text-slate-300 list-decimal list-inside">
+        <li>Откройте <b>«Тренажёр»</b>, выберите направление (Фикх, Финансы, Коран, Даават) и слово.</li>
+        <li><b>Шаг 1:</b> нажмите «Слушать», затем «Медленно» — разберите звуки и слоги.</li>
+        <li><b>Шаг 2:</b> прочитайте пример и разбор корня, нажмите «Разобрал».</li>
+        <li><b>Шаг 3:</b> нажмите «Повторить и проверить», произнесите слово в микрофон. Зелёный результат — от 75%.</li>
+        <li><b>Шаг 4:</b> нажмите «Выучил (+1)», затем повторите слова в разделе «Закрепление».</li>
+        <li>Раздел <b>«Фразы»</b> — готовые реплики по 4 темам с озвучкой и проверкой голосом.</li>
+      </ol>
+      <p class="text-xs text-slate-500 mt-3">Совет: пока не слышите арабский голос — установите арабский язык/речь в настройках системы и перезапустите Chrome.</p>
+    </section>
+
+    <section class="grid sm:grid-cols-4 gap-3">
+      ${TRACKS.map(t=>{ const a=ACCENTS[t.accent], c=learnedCount(t.id), n=t.words.length;
+        return `<button data-act="track-go" data-id="${t.id}" class="glass rounded-xl p-4 text-left hover:border-slate-500 transition">
+          <div class="text-lg">${t.icon} <span class="font-semibold ${a.text}">${t.name}</span></div>
+          <div class="text-xs text-slate-400">${t.full}</div>
+          <div class="h-1.5 rounded-full bg-slate-800 mt-3 overflow-hidden"><div class="h-full ${a.bg}" style="width:${c/n*100}%"></div></div>
+          <div class="text-xs text-slate-400 mt-1">${c} из ${n} слов</div></button>`; }).join('')}
+    </section>
+  </div>`;
+}
+
+/* ============================ ЭКРАН: ТРЕНАЖЁР ============================ */
+function curWord(){ const t=track(); const w=t.words[S.idx]; return {ar:w[0],tr:w[1],ru:w[2],root:w[3],ex:w[4],extr:w[5],exru:w[6]}; }
+function viewTrainer(){
+  const t = track(), a = ACCENTS[t.accent], w = curWord(), L = isLearned(t.id,S.idx), f = S.focus;
+  const ring = n => f===n ? 'focus-ring' : '';
+  const c = learnedCount(t.id), n = t.words.length;
+  return `<div class="fade-in space-y-4">
+    ${trackTabs()}
+    <div class="flex items-center justify-between text-sm text-slate-400">
+      <div>${t.icon} <b class="${a.text}">${t.full}</b> · слово ${S.idx+1} из ${n}</div>
+      <div>Выучено: ${c}/${n}</div>
+    </div>
+    <div class="flex gap-1.5 overflow-x-auto pb-1">
+      ${t.words.map((x,i)=>`<button data-act="word" data-i="${i}" class="ar shrink-0 px-3 py-1 rounded-lg border text-lg transition ${i===S.idx?a.soft+' '+a.border+' '+a.text:(isLearned(t.id,i)?'border-emerald-700/60 text-emerald-300/80':'border-slate-700 text-slate-400 hover:border-slate-500')}">${x[0]}</button>`).join('')}
+    </div>
+
+    <section id="sec1" class="glass rounded-2xl p-6 ${ring(1)}">
+      <div class="text-xs uppercase tracking-wide text-slate-500 mb-2">Шаг 1 · Новое слово</div>
+      <div class="text-center py-4">
+        <div class="ar text-7xl sm:text-8xl ${a.text}">${w.ar}</div>
+        <div class="text-xl text-white mt-2 font-medium">${w.tr}</div>
+        <div class="text-slate-300 mt-1">${w.ru}</div>
+      </div>
+      <div class="flex justify-center">${speakButtons('word').replace(/<button data-act="mic"[\s\S]*?<\/button>/,'')}</div>
+    </section>
+
+    <section id="sec2" class="glass rounded-2xl p-6 ${ring(2)}">
+      <div class="text-xs uppercase tracking-wide text-slate-500 mb-3">Шаг 2 · Контекст и разбор</div>
+      <div class="rounded-xl bg-slate-900/70 border border-slate-700 p-4">
+        <div class="ar text-3xl text-white">${w.ex}</div>
+        <div class="text-sm text-slate-400 mt-2 italic">${w.extr}</div>
+        <div class="text-slate-200 mt-1">${w.exru}</div>
+      </div>
+      <div class="mt-3 text-sm"><span class="text-slate-500">Корень / форма:</span> <span class="text-amber-200">${w.root}</span></div>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button data-act="listen-ex" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm transition">🔊 Слушать пример</button>
+        <button data-act="slow-ex" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm transition">🐢 Медленно</button>
+        <button data-act="understood" class="px-4 py-2 rounded-xl border border-emerald-500/60 text-emerald-300 hover:bg-emerald-500/10 text-sm transition">✔ Разобрал пример</button>
+      </div>
+    </section>
+
+    <section id="sec3" class="glass rounded-2xl p-6 ${ring(3)}">
+      <div class="text-xs uppercase tracking-wide text-slate-500 mb-3">Шаг 3 · Голосовая проверка</div>
+      <div class="ar text-4xl text-center ${a.text} mb-3">${w.ar}</div>
+      <div class="flex justify-center">${speakButtons('word')}</div>
+      <div id="res-word" class="mt-4"></div>
+      <div class="mt-3 flex items-center gap-2 text-sm"><label class="flex items-center gap-2 text-slate-400"><input type="checkbox" id="phraseMode" class="accent-emerald-500"> проверять пример-предложение вместо слова</label></div>
+    </section>
+
+    <section id="sec4" class="glass rounded-2xl p-6 ${ring(4)}">
+      <div class="text-xs uppercase tracking-wide text-slate-500 mb-3">Шаг 4 · Закрепление</div>
+      <div class="flex flex-wrap items-center gap-3">
+        <button data-act="learn" class="px-5 py-2.5 rounded-xl font-semibold transition ${L?'bg-emerald-500/20 border border-emerald-400/60 text-emerald-300':'bg-emerald-500 hover:bg-emerald-400 text-slate-900'}">${L?'✓ Выучено (нажмите, чтобы снять)':'Выучил (+1)'}</button>
+        <div class="flex-1 min-w-[180px]">
+          <div class="flex justify-between text-xs text-slate-400 mb-1"><span>${t.name}</span><span>${c}/${n}</span></div>
+          <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full ${a.bg} transition-all duration-500" style="width:${c/n*100}%"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="flex justify-between">
+      <button data-act="prev" class="px-4 py-2 rounded-xl border border-slate-600 hover:border-slate-400 text-sm transition">← Предыдущее</button>
+      <button data-act="next" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm transition">Следующее слово →</button>
+    </div>
+  </div>`;
+}
+
+/* ============================ ЭКРАН: ФРАЗЫ ============================ */
+function viewPhrases(){
+  const t = track(), a = ACCENTS[t.accent];
+  return `<div class="fade-in space-y-4">
+    ${trackTabs()}
+    <div class="glass rounded-2xl p-5">
+      <h2 class="font-semibold text-white">💬 Ролевые сценарии · ${t.full}</h2>
+      <p class="text-sm text-slate-400 mt-1">Представьте ситуацию, послушайте фразу и произнесите её сами. Зелёный результат (≥75%) отмечает фразу как отработанную.</p>
+    </div>
+    ${t.phrases.map((p,i)=>{
+      const best = S.phr[wkey(t.id,i)];
+      return `<div class="glass rounded-2xl p-5">
+        <div class="flex items-center justify-between text-xs text-slate-500 mb-2"><span>🎭 ${p[3]}</span><span>${best!==undefined ? (best>=75?'<span class="text-emerald-300">✓ отработано · '+best+'%</span>':'лучший результат: '+best+'%') : 'ещё не пробовали'}</span></div>
+        <div class="ar text-3xl sm:text-4xl ${a.text}">${p[0]}</div>
+        <div class="text-sm text-slate-400 italic mt-2">${p[1]}</div>
+        <div class="text-slate-200">${p[2]}</div>
+        <div class="mt-4">${speakButtons('phrase',i)}</div>
+        <div id="res-phrase-${i}" class="mt-3"></div>
+      </div>`; }).join('')}
+  </div>`;
+}
+
+/* ============================ ЭКРАН: ЗАКРЕПЛЕНИЕ ============================ */
+let quiz = null;
+function buildQuiz(){
+  const t = track();
+  const learnedIdx = t.words.map((_,i)=>i).filter(i=>isLearned(t.id,i));
+  const poolIdx = learnedIdx.length>=4 ? learnedIdx : t.words.map((_,i)=>i);
+  const qi = poolIdx[Math.floor(Math.random()*poolIdx.length)];
+  const wrong = t.words.map((_,i)=>i).filter(i=>i!==qi).sort(()=>Math.random()-.5).slice(0,3);
+  const opts = [qi,...wrong].sort(()=>Math.random()-.5);
+  quiz = {tid:t.id, qi, opts, answered:null, fromLearned: learnedIdx.length>=4};
+}
+function viewReview(){
+  if (!quiz || quiz.tid!==S.track) buildQuiz();
+  const t = track(), a = ACCENTS[t.accent];
+  const qw = t.words[quiz.qi];
+  return `<div class="fade-in space-y-5">
+    ${trackTabs()}
+    <section class="glass rounded-2xl p-5">
+      <h2 class="font-semibold text-white mb-3">📊 Учёт выученных слов</h2>
+      <div class="grid sm:grid-cols-2 gap-3">
+        ${TRACKS.map(tr=>{ const ac=ACCENTS[tr.accent], c=learnedCount(tr.id), n=tr.words.length;
+          return `<div class="rounded-xl bg-slate-900/60 border border-slate-700 p-3">
+            <div class="flex justify-between text-sm"><span class="${ac.text} font-medium">${tr.icon} ${tr.name}</span><span class="text-slate-400">${c}/${n}</span></div>
+            <div class="h-1.5 rounded-full bg-slate-800 my-2 overflow-hidden"><div class="h-full ${ac.bg}" style="width:${c/n*100}%"></div></div>
+            <div class="flex flex-wrap gap-1.5">${tr.words.map((w,i)=> isLearned(tr.id,i) ? `<button data-act="unlearn" data-t="${tr.id}" data-i="${i}" title="Нажмите, чтобы снять отметку" class="ar text-lg px-2 rounded-md bg-emerald-500/15 text-emerald-300 hover:bg-rose-500/20 hover:text-rose-300 transition">${w[0]}</button>` : '').join('') || '<span class="text-xs text-slate-500">Пока пусто</span>'}</div>
+          </div>`; }).join('')}
+      </div>
+      <div class="mt-4 flex flex-wrap gap-2 text-sm">
+        <button data-act="speak-learned" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 transition">🔊 Озвучить выученные (${t.name})</button>
+        <button data-act="reset-all" class="px-3 py-1.5 rounded-lg border border-rose-500/50 text-rose-300 hover:bg-rose-500/10 transition">Сбросить весь прогресс</button>
+      </div>
+    </section>
+
+    <section class="glass rounded-2xl p-5">
+      <h2 class="font-semibold text-white">🧠 Быстрая проверка: ${t.name}</h2>
+      <p class="text-xs text-slate-500 mb-3">${quiz.fromLearned?'Вопросы из выученных слов.':'Выучите 4+ слов — и вопросы будут только из них. Пока используются все слова направления.'}</p>
+      <div class="text-center py-2"><div class="ar text-6xl ${a.text}">${qw[0]}</div>
+        <div class="mt-2"><button data-act="quiz-listen" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm transition">🔊 Слушать</button></div></div>
+      <div class="grid sm:grid-cols-2 gap-2 mt-3">
+        ${quiz.opts.map(i=>{
+          let cls='border-slate-600 hover:border-slate-400';
+          if (quiz.answered!==null){ if(i===quiz.qi) cls='border-emerald-400 bg-emerald-500/15 text-emerald-200'; else if(i===quiz.answered) cls='border-rose-400 bg-rose-500/15 text-rose-200'; else cls='border-slate-700 opacity-50'; }
+          return `<button data-act="answer" data-i="${i}" ${quiz.answered!==null?'disabled':''} class="text-left px-4 py-3 rounded-xl border text-sm transition ${cls}">${t.words[i][2]}</button>`; }).join('')}
+      </div>
+      ${quiz.answered!==null ? `<div class="mt-3 flex items-center justify-between gap-2"><div class="text-sm ${quiz.answered===quiz.qi?'text-emerald-300':'text-rose-300'}">${quiz.answered===quiz.qi?'✅ Верно!':'❌ Верный ответ: '+qw[2]+' ('+qw[1]+')'}</div><button data-act="quiz-next" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-semibold text-sm transition">Дальше →</button></div>` : ''}
+    </section>
+  </div>`;
+}
+
+/* ============================ РЕНДЕР И НАВИГАЦИЯ ============================ */
+function render(){
+  stopRec();
+  renderNav(); renderStepper();
+  const app = $('#app');
+  app.innerHTML = view==='home' ? viewHome() : view==='trainer' ? viewTrainer() : view==='phrases' ? viewPhrases() : viewReview();
+}
+function setView(v, focus=0){
+  view = v; S.focus = focus; render();
+  if (focus && v==='trainer') setTimeout(()=>{ const el=$('#sec'+focus); if(el) el.scrollIntoView({behavior:'smooth', block:'center'}); }, 60);
+  else window.scrollTo({top:0, behavior:'smooth'});
+}
+function goStep(i){ setView('trainer', i+1); }
+
+/* ============================ ОБРАБОТКА СОБЫТИЙ ============================ */
+function getTarget(btn){
+  const ctx = btn.dataset.ctx;
+  if (ctx==='phrase') return track().phrases[+btn.dataset.i][0];
+  const w = curWord();
+  const pm = $('#phraseMode');
+  return (pm && pm.checked) ? w.ex : w.ar;
+}
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const act = b.dataset.act, t = track();
+  switch(act){
+    case 'nav': setView(b.dataset.id); break;
+    case 'gostep': goStep(+b.dataset.i); break;
+    case 'now': { const i = nextStepIndex(); if (i===-1){ S.idx=(S.idx+1)%t.words.length; save(); setView('trainer',1); } else goStep(i); break; }
+    case 'togglestep': { const i=+b.dataset.i; S.day.done[i]=!S.day.done[i]; save(); render(); break; }
+    case 'track': S.track=b.dataset.id; S.idx=0; save(); quiz=null; render(); break;
+    case 'track-go': S.track=b.dataset.id; S.idx=0; save(); quiz=null; setView('trainer',1); break;
+    case 'word': S.idx=+b.dataset.i; save(); S.focus=1; render(); break;
+    case 'prev': S.idx=(S.idx-1+t.words.length)%t.words.length; save(); S.focus=1; render(); window.scrollTo({top:0,behavior:'smooth'}); break;
+    case 'next': S.idx=(S.idx+1)%t.words.length; save(); S.focus=1; render(); window.scrollTo({top:0,behavior:'smooth'}); break;
+    case 'listen': { const tx=getTarget(b); if(speak(tx,1) && b.dataset.ctx==='word') markStep(0); break; }
+    case 'slow': { const tx=getTarget(b); if(speak(tx,0.65) && b.dataset.ctx==='word') markStep(0); break; }
+    case 'listen-ex': speak(curWord().ex,1); break;
+    case 'slow-ex': speak(curWord().ex,0.65); break;
+    case 'understood': markStep(1); toast('Контекст разобран ✓ Теперь Шаг 3 — голос.'); break;
+    case 'mic': {
+      const ctx=b.dataset.ctx, idx=b.dataset.i;
+      const res = ctx==='phrase' ? $('#res-phrase-'+idx) : $('#res-word');
+      const target = getTarget(b);
+      checkVoice(target, b, res, sc=>{
+        markStep(2);
+        if (ctx==='phrase'){ const k=wkey(t.id,+idx); if(S.phr[k]===undefined || sc>S.phr[k]) S.phr[k]=sc; save(); }
+      });
+      break; }
+    case 'learn': { const k=wkey(t.id,S.idx); if (S.learned[k]) delete S.learned[k]; else { S.learned[k]=true; markStep(3); } save(); S.focus=4; render();
+      if (S.learned[k]) toast('+1 слово! Выучено '+learnedCount(t.id)+' из '+t.words.length+' в направлении «'+t.name+'».'); break; }
+    case 'unlearn': delete S.learned[wkey(b.dataset.t,+b.dataset.i)]; save(); render(); break;
+    case 'speak-learned': {
+      const arr = t.words.filter((_,i)=>isLearned(t.id,i)).map(w=>w[0]);
+      if(!arr.length){ toast('В этом направлении пока нет выученных слов.'); break; }
+      speak(arr.join('، '),0.8); break; }
+    case 'reset-all': if (confirm('Сбросить весь прогресс (выученные слова, фразы, отметки дня)?')) { S.learned={}; S.phr={}; S.day={date:todayStr(),done:[false,false,false,false]}; save(); quiz=null; render(); } break;
+    case 'quiz-listen': speak(t.words[quiz.qi][0],1); break;
+    case 'answer': quiz.answered=+b.dataset.i; if(quiz.answered===quiz.qi) markStep(3); render(); break;
+    case 'quiz-next': buildQuiz(); render(); break;
+  }
+});
+window.addEventListener('beforeunload', ()=>{ stopRec(); if(synthOK) speechSynthesis.cancel(); });
+
+render();
+</script>
+</body>
+</html>
