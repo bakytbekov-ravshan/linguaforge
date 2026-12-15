@@ -4,12 +4,12 @@
   const ui = { theme: 'calm', lang: 'en', voice: { en: '', ar: '' } };
   try { Object.assign(ui, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch (e) {} };
-  const page = /arabic\.html$/.test(location.pathname) ? 'ar' : 'en';
+  const page = /arabic\.html$/.test(location.pathname) ? 'ar' : /hifz\.html$/.test(location.pathname) ? 'hf' : 'en';
 
   // Открыли приложение с иконки, а последним был арабский.
   if (page === 'en' && ui.lang === 'ar' && !sessionStorage.getItem(KEY)) { sessionStorage.setItem(KEY, '1'); location.replace('arabic.html'); }
   sessionStorage.setItem(KEY, '1');
-  ui.lang = page; save();
+  if (page !== 'hf') { ui.lang = page; save(); }
 
   const BG = { calm: '#101820', light: '#f5f1e8', rose: '#07080d' };
   function applyTheme() {
@@ -39,10 +39,10 @@
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   document.addEventListener('DOMContentLoaded', () => {
     const bar = document.createElement('div');
-    bar.className = 'max-w-5xl mx-auto px-4 pt-3 flex items-center gap-2';
-    const link = (l, href, text) => `<a href="${href}" data-lang="${l}" class="px-4 py-2 rounded-xl text-sm font-semibold border ${page === l ? 'bg-violet-600 border-transparent text-white' : 'border-white/15 text-slate-300'}">${text}</a>`;
-    bar.innerHTML = link('en', 'index.html', 'English') + link('ar', 'arabic.html', 'العربية') +
-      '<button type="button" id="ui-open" class="ml-auto px-4 py-2 rounded-xl text-sm font-semibold border border-white/15 text-slate-300">⚙ Настройки</button>';
+    bar.className = 'max-w-5xl mx-auto px-4 pt-3 flex items-center gap-1.5';
+    const link = (l, href, text) => `<a href="${href}" data-lang="${l}" class="px-3 py-2 rounded-xl text-sm font-semibold border ${page === l ? 'bg-violet-600 border-transparent text-white' : 'border-white/15 text-slate-300'}">${text}</a>`;
+    bar.innerHTML = link('en', 'index.html', 'English') + link('ar', 'arabic.html', 'العربية') + link('hf', 'hifz.html', '📖 Хифз') +
+      '<button type="button" id="ui-open" class="ml-auto px-3 py-2 rounded-xl text-sm font-semibold border border-white/15 text-slate-300">⚙</button>';
     document.body.prepend(bar);
     bar.querySelectorAll('a').forEach(a => a.onclick = () => { ui.lang = a.dataset.lang; save(); });
 

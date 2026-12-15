@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Хифз · Джуз 30 — LinguaForge</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#101820">
+<link rel="stylesheet" href="tailwind.css">
+<link rel="stylesheet" href="themes.css">
+<script src="settings.js"></script>
+<style>
+  body{background:rgb(var(--bg));color:rgb(var(--text));min-height:100vh}
+  .ar{font-family:'Amiri','Scheherazade New','Traditional Arabic','Geeza Pro','Al Nile',serif;direction:rtl;line-height:2.1}
+  .glass{background:rgb(var(--panel)/.92);border:1px solid rgb(var(--ink)/.14);border-radius:1.1rem}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;padding:.7rem 1rem;border-radius:.9rem;font-weight:600;font-size:.9rem;border:1px solid rgb(var(--ink)/.18);background:rgb(var(--ink)/.07);cursor:pointer}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn-go{background:#10b981;border-color:transparent;color:#052e1f}
+  .btn-bad{background:#e11d48;border-color:transparent;color:#fff}
+  .bar{height:.6rem;border-radius:999px;background:rgb(var(--ink)/.1);overflow:hidden}.bar>div{height:100%;background:#10b981;border-radius:999px}
+  .tj{border-radius:3px}
+  .tj-g{color:#e879f9}.tj-h{color:#94a3b8}.tj-s{color:#94a3b8}.tj-l{color:#94a3b8}
+  .tj-n{color:#fb923c}.tj-p{color:#f59e0b}.tj-m{color:#ef4444}.tj-o{color:#f97316}
+  .tj-q{color:#38bdf8}.tj-c{color:#2dd4bf}.tj-f{color:#34d399}.tj-w{color:#a3e635}
+  .tj-i{color:#818cf8}.tj-a{color:#4ade80}.tj-u{color:#facc15}.tj-d{color:#60a5fa}.tj-b{color:#c084fc}
+  html[data-theme=light] .tj-h,html[data-theme=light] .tj-s,html[data-theme=light] .tj-l{color:#64748b}
+  html[data-theme=light] .tj-p{color:#b45309}html[data-theme=light] .tj-u{color:#a16207}html[data-theme=light] .tj-w{color:#4d7c0f}
+  html[data-theme=light] .tj-f,html[data-theme=light] .tj-a{color:#15803d}html[data-theme=light] .tj-c{color:#0f766e}
+  html[data-theme=light] .tj-n,html[data-theme=light] .tj-o{color:#c2410c}html[data-theme=light] .tj-q,html[data-theme=light] .tj-d{color:#0369a1}
+  .playing{box-shadow:0 0 0 2px #10b981}
+  .big{font-size:1.15rem;padding:1rem 1.2rem}
+  #toast{position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%);z-index:100;max-width:90vw;padding:.7rem 1rem;border-radius:.9rem;background:rgb(var(--panel));border:1px solid rgb(var(--ink)/.25);display:none;text-align:center}
+</style>
+</head>
+<body class="font-sans">
+<main class="max-w-3xl mx-auto px-4 py-5" id="app"></main>
+<div id="toast"></div>
+<script src="hifz-data.js"></script>
+<script src="hifz.js"></script>
+</body>
+</html>
