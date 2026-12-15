@@ -1,5 +1,5 @@
 // Офлайн-кэш. При каждом изменении файлов приложения увеличивай VERSION.
-const VERSION = 'lf-v7';
+const VERSION = 'lf-v8';
 const FILES = ['./', 'index.html', 'arabic.html', 'quran.js', 'hifz.html', 'hifz.js', 'hifz-data.js', 'ayahs.js', 'themes.css', 'settings.js', 'tailwind.css', 'words.js', 'app.js', 'srs.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -1669,7 +1669,7 @@ window.EXTRA_TRACKS = {
    {
     "w": "afternoon",
     "ipa": "/ˌæftərˈnuːn/",
-    "ru": "день",
+    "ru": "время после полудня",
     "ex": "See you in the afternoon.",
     "exRu": "Увидимся днем.",
     "syl": [
@@ -1769,8 +1769,8 @@ window.EXTRA_TRACKS = {
     "w": "never",
     "ipa": "/ˈnevər/",
     "ru": "никогда",
-    "ex": "I never drink beer.",
-    "exRu": "Я никогда не пью пиво.",
+    "ex": "I never drink coffee at night.",
+    "exRu": "Я никогда не пью кофе ночью.",
     "syl": [
      "never"
     ],
