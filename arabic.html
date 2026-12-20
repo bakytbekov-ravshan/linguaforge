@@ -25,14 +25,14 @@
 </head>
 <body class="font-sans text-slate-200 min-h-screen">
 
-<header class="sticky top-0 z-30 glass">
+<header class="sm:sticky top-0 z-30 glass">
   <div class="max-w-5xl mx-auto px-4 py-3">
     <div class="flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="ar text-3xl text-emerald-300 leading-none">عربي</div>
         <div>
           <div class="font-semibold text-white leading-tight">Арабский тренажёр</div>
-          <div class="text-xs text-slate-400">Фикх · Исламские финансы · Коран · Даават</div>
+          <div class="text-xs text-slate-400">Повседневный язык · Фикх · Коран</div>
         </div>
       </div>
       <div class="w-40 sm:w-64">
@@ -55,6 +55,8 @@
 
 <script src="ayahs.js"></script>
 <script src="quran.js"></script>
+<script src="ar-words.js"></script>
+<script src="ar-plan.js"></script>
 <script>
 /* ============================ ДАННЫЕ ============================ */
 // слово: [арабский, транскрипция, перевод, корень/разбор, пример-ар, пример-транскр., пример-рус]
@@ -144,6 +146,7 @@ const TRACKS = [
    ["مَا رَأْيُكَ أَنْ نَتَحَاوَرَ بِهُدُوءٍ؟","mā raʾyuka an nataḥāwara bi-hudūʾ?","Как ты смотришь на то, чтобы обсудить это спокойно?","Когда разговор накаляется"]
   ]}
 ];
+TRACKS.push(...(window.AR_TRACKS || [])); // новые темы добавлены в конец, старый прогресс не сдвигается
 const ACCENTS = {
   emerald:{text:'text-emerald-300', bg:'bg-emerald-500', soft:'bg-emerald-500/15', border:'border-emerald-400/50'},
   amber:{text:'text-amber-300', bg:'bg-amber-500', soft:'bg-amber-500/15', border:'border-amber-400/50'},
@@ -285,7 +288,7 @@ function trackTabs(){
 
 /* ============================ ШАПКА ============================ */
 function renderNav(){
-  const items = [['home','🏠 Старт дня'],['trainer','🎯 Тренажёр'],['phrases','💬 Фразы'],['review','📚 Закрепление'],['quran','🎧 Тилават']];
+  const items = [['home','🏠 Старт дня'],['plan','📅 План'],['trainer','🎯 Тренажёр'],['phrases','💬 Фразы'],['review','📚 Закрепление'],['quran','🎧 Тилават']];
   $('#nav').innerHTML = items.map(([id,l])=>`<button data-act="nav" data-id="${id}" class="shrink-0 px-3 py-1.5 rounded-lg text-sm transition ${view===id?'bg-slate-700 text-white':'text-slate-400 hover:text-white'}">${l}</button>`).join('');
 }
 function renderStepper(){
@@ -305,6 +308,7 @@ function viewHome(){
   const ni = nextStepIndex();
   const all = ni === -1;
   return `<div class="fade-in space-y-6">
+    ${planBanner()}
     <section class="glass rounded-2xl p-6">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -340,12 +344,12 @@ function viewHome(){
     <section class="glass rounded-2xl p-6">
       <h2 class="font-semibold text-white mb-3">💡 Как пользоваться</h2>
       <ol class="space-y-2 text-sm text-slate-300 list-decimal list-inside">
-        <li>Откройте <b>«Тренажёр»</b>, выберите направление (Фикх, Финансы, Коран, Даават) и слово.</li>
+        <li>Откройте <b>«Тренажёр»</b>, выберите направление (от знакомства до фикха и Корана) и слово.</li>
         <li><b>Шаг 1:</b> нажмите «Слушать», затем «Медленно» — разберите звуки и слоги.</li>
         <li><b>Шаг 2:</b> прочитайте пример и разбор корня, нажмите «Разобрал».</li>
         <li><b>Шаг 3:</b> нажмите «Повторить и проверить», произнесите слово в микрофон. Зелёный результат — от 75%.</li>
         <li><b>Шаг 4:</b> нажмите «Выучил (+1)», затем повторите слова в разделе «Закрепление».</li>
-        <li>Раздел <b>«Фразы»</b> — готовые реплики по 4 темам с озвучкой и проверкой голосом.</li>
+        <li>Раздел <b>«Фразы»</b> — готовые реплики и диалоги по темам с озвучкой и проверкой голосом.</li>
       </ol>
       <p class="text-xs text-slate-500 mt-3">Совет: пока не слышите арабский голос — установите арабский язык/речь в настройках системы и перезапустите Chrome.</p>
     </section>
@@ -395,6 +399,7 @@ function viewTrainer(){
         <div class="text-slate-200 mt-1">${w.exru}</div>
       </div>
       <div class="mt-3 text-sm"><span class="text-slate-500">Корень / форма:</span> <span class="text-amber-200">${w.root}</span></div>
+      ${t.ai ? '<div class="text-xs text-slate-500 mt-1">Слово и пример составлены ИИ: огласовки и корень проверьте у преподавателя.</div>' : ''}
       ${quranExample(wkey(t.id,S.idx))}
       <div class="mt-4 flex flex-wrap gap-2">
         <button data-act="listen-ex" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm transition">🔊 Слушать пример</button>
@@ -532,7 +537,7 @@ document.addEventListener('click', e => {
     const r = S.srs[b.dataset.k], know = b.dataset.srs === 'yes';
     r.step = know ? Math.min(INTERVALS.length-1, r.step+1) : 0;
     r.due = inDays(know ? INTERVALS[r.step] : 1);
-    shown = false; save();
+    shown = false; arActive();
   }
   render();
 });
@@ -543,10 +548,10 @@ function render(){
   stopQuran();
   renderNav(); renderStepper();
   const app = $('#app');
-  app.innerHTML = view==='home' ? viewHome() : view==='trainer' ? viewTrainer() : view==='phrases' ? viewPhrases() : view==='quran' ? viewQuran() : dueCard() + viewReview();
+  app.innerHTML = view==='home' ? viewHome() : view==='trainer' ? viewTrainer() : view==='phrases' ? viewPhrases() : view==='quran' ? viewQuran() : view==='plan' ? viewPlan() : dueCard() + viewReview();
 }
 function setView(v, focus=0){
-  view = v; S.focus = focus; render();
+  stopPlan(); view = v; S.focus = focus; render();
   if (focus && v==='trainer') setTimeout(()=>{ const el=$('#sec'+focus); if(el) el.scrollIntoView({behavior:'smooth', block:'center'}); }, 60);
   else window.scrollTo({top:0, behavior:'smooth'});
 }
@@ -587,7 +592,7 @@ document.addEventListener('click', e=>{
         if (ctx==='phrase'){ const k=wkey(t.id,+idx); if(S.phr[k]===undefined || sc>S.phr[k]) S.phr[k]=sc; save(); }
       });
       break; }
-    case 'learn': { const k=wkey(t.id,S.idx); if (S.learned[k]) delete S.learned[k]; else { S.learned[k]=true; markStep(3); } save(); S.focus=4; render();
+    case 'learn': { const k=wkey(t.id,S.idx); if (S.learned[k]) delete S.learned[k]; else { S.learned[k]=true; markStep(3); arLearned(k); } save(); S.focus=4; render();
       if (S.learned[k]) toast('+1 слово! Выучено '+learnedCount(t.id)+' из '+t.words.length+' в направлении «'+t.name+'».'); break; }
     case 'unlearn': delete S.learned[wkey(b.dataset.t,+b.dataset.i)]; save(); render(); break;
     case 'speak-learned': {
