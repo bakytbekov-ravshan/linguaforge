@@ -94,6 +94,7 @@
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   document.addEventListener('DOMContentLoaded', () => {
     const bar = document.createElement('div');
+    bar.id = 'lf-bar';
     bar.className = 'max-w-5xl mx-auto px-4 pt-3 flex items-center gap-1.5';
     const link = (l, href, text) => `<a href="${href}" data-lang="${l}" class="px-2.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap border ${page === l ? 'bg-violet-600 border-transparent text-white' : 'border-white/15 text-slate-300'}">${text}</a>`;
     bar.innerHTML = link('en', 'index.html', 'English') + link('ar', 'arabic.html', 'العربية') + link('de', 'german.html', 'Deutsch') + link('hf', 'hifz.html', '📖 Хифз') +
