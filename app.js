@@ -96,13 +96,17 @@ function sim(a, b) {
    ============================================================ */
 function showTab(name) {
   S.tab = name; save();
-  ['start','canada','trainer','review','rules','dialogs','plan','roadmap'].forEach(t => $('#tab-' + t).classList.toggle('hidden', t !== name));
+  ['start','canada','trainer','review','listen','interview','rules','dialogs','plan','roadmap'].forEach(t => $('#tab-' + t).classList.toggle('hidden', t !== name));
   $$('#nav .tabbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   if (name === 'roadmap') renderRoadmap();
   if (name === 'plan') renderPlan();
   if (name === 'start') renderStart();
   if (name === 'review' && window.renderReview) renderReview();
   if (name === 'canada' && window.renderCanada) renderCanada();
+  if (window.stopListen) stopListen();
+  if (window.stopInterview) stopInterview();
+  if (name === 'interview' && window.renderInterview) renderInterview();
+  if (name === 'listen' && window.renderListen) renderListen();
   if (name === 'rules') LFRules.render($('#tab-rules'), 'en');
   renderCtx(); closeWhat();
   window.scrollTo({ top: 0, behavior: 'smooth' });

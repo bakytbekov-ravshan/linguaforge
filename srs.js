@@ -83,7 +83,7 @@
 
   $('#backup-save').onclick = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, arabic: localStorage.getItem('arabic_trainer_v1'), hifz: localStorage.getItem('linguaforge_hifz'), german: localStorage.getItem('lf_german'), canada: localStorage.getItem('lf_canada'), rules: ['en', 'ar', 'de'].map(l => localStorage.getItem('lf_rules_' + l)) })], { type: 'application/json' }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, arabic: localStorage.getItem('arabic_trainer_v1'), hifz: localStorage.getItem('linguaforge_hifz'), german: localStorage.getItem('lf_german'), canada: localStorage.getItem('lf_canada'), listen: localStorage.getItem('lf_listen'), interview: localStorage.getItem('lf_interview'), rules: ['en', 'ar', 'de'].map(l => localStorage.getItem('lf_rules_' + l)) })], { type: 'application/json' }));
     a.download = `linguaforge-backup-${todayKey()}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -101,7 +101,9 @@
     if (typeof data.german === 'string') localStorage.setItem('lf_german', data.german);
     if (Array.isArray(data.rules)) ['en', 'ar', 'de'].forEach((l, i) => { if (typeof data.rules[i] === 'string') localStorage.setItem('lf_rules_' + l, data.rules[i]); });
     if (typeof data.canada === 'string') localStorage.setItem('lf_canada', data.canada);
-    delete data.german; delete data.rules; delete data.canada;
+    if (typeof data.interview === 'string') localStorage.setItem('lf_interview', data.interview);
+    if (typeof data.listen === 'string') localStorage.setItem('lf_listen', data.listen);
+    delete data.german; delete data.rules; delete data.canada; delete data.listen; delete data.interview;
     delete data.hifz;
     delete data.arabic;
     S = Object.assign(loadState(), data); save(); location.reload();
