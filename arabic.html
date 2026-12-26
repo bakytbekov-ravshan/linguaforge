@@ -57,6 +57,7 @@
 <script src="quran.js"></script>
 <script src="ar-words.js"></script>
 <script src="ar-plan.js"></script>
+<script src="rules.js"></script>
 <script>
 /* ============================ ДАННЫЕ ============================ */
 // слово: [арабский, транскрипция, перевод, корень/разбор, пример-ар, пример-транскр., пример-рус]
@@ -288,7 +289,7 @@ function trackTabs(){
 
 /* ============================ ШАПКА ============================ */
 function renderNav(){
-  const items = [['home','🏠 Старт дня'],['plan','📅 План'],['trainer','🎯 Тренажёр'],['phrases','💬 Фразы'],['review','📚 Закрепление'],['quran','🎧 Тилават']];
+  const items = [['home','🏠 Старт дня'],['plan','📅 План'],['trainer','🎯 Тренажёр'],['phrases','💬 Фразы'],['review','📚 Закрепление'],['rules','📏 Правила'],['quran','🎧 Тилават']];
   $('#nav').innerHTML = items.map(([id,l])=>`<button data-act="nav" data-id="${id}" class="shrink-0 px-3 py-1.5 rounded-lg text-sm transition ${view===id?'bg-slate-700 text-white':'text-slate-400 hover:text-white'}">${l}</button>`).join('');
 }
 function renderStepper(){
@@ -548,7 +549,8 @@ function render(){
   stopQuran();
   renderNav(); renderStepper();
   const app = $('#app');
-  app.innerHTML = view==='home' ? viewHome() : view==='trainer' ? viewTrainer() : view==='phrases' ? viewPhrases() : view==='quran' ? viewQuran() : view==='plan' ? viewPlan() : dueCard() + viewReview();
+  app.innerHTML = view==='home' ? viewHome() : view==='trainer' ? viewTrainer() : view==='phrases' ? viewPhrases() : view==='quran' ? viewQuran() : view==='plan' ? viewPlan() : view==='rules' ? '<div id="rules-box"></div>' : dueCard() + viewReview();
+  if (view === 'rules') LFRules.render(document.getElementById('rules-box'), 'ar');
 }
 function setView(v, focus=0){
   stopPlan(); view = v; S.focus = focus; render();

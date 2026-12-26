@@ -96,12 +96,14 @@ function sim(a, b) {
    ============================================================ */
 function showTab(name) {
   S.tab = name; save();
-  ['start','trainer','review','dialogs','plan','roadmap'].forEach(t => $('#tab-' + t).classList.toggle('hidden', t !== name));
+  ['start','canada','trainer','review','rules','dialogs','plan','roadmap'].forEach(t => $('#tab-' + t).classList.toggle('hidden', t !== name));
   $$('#nav .tabbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   if (name === 'roadmap') renderRoadmap();
   if (name === 'plan') renderPlan();
   if (name === 'start') renderStart();
   if (name === 'review' && window.renderReview) renderReview();
+  if (name === 'canada' && window.renderCanada) renderCanada();
+  if (name === 'rules') LFRules.render($('#tab-rules'), 'en');
   renderCtx(); closeWhat();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -210,10 +212,23 @@ let slowTimer = null;
 const wid = (t, w) => `${t}:${w.w}`;
 const curWord = () => TRACKS[cur.track].words[cur.i];
 
+// Порядок изучения: темы в списке сгруппированы по шагам.
+const STAGES = [
+  ['1 · Основа A1–A2', k => /^a[12]/.test(k)],
+  ['2 · Самые частые слова', k => /^top/.test(k)],
+  ['3 · IT и Канада', k => /^(it_|interview|freelance|canada|devops)/.test(k)],
+  ['4 · Темы B1–B2', k => /^(b1|more|charts)/.test(k) && k !== 'more36'],
+  ['По профессии (по желанию)', () => true]
+];
 function renderTrackTabs() {
-  $('#track-tabs').innerHTML = Object.entries(TRACKS).map(([k, t]) =>
-    `<button class="tabbtn ${k === cur.track ? 'active' : ''}" data-track="${k}">${t.icon} ${t.name}</button>`).join('');
-  $$('#track-tabs button').forEach(b => b.onclick = () => { cur.track = b.dataset.track; cur.i = firstUnlearned(); renderTrainer(); });
+  const left = Object.keys(TRACKS);
+  const option = k => { const t = TRACKS[k]; return `<option value="${k}" ${k === cur.track ? 'selected' : ''}>${t.icon} ${t.name} · ${t.words.filter(w => S.learned[wid(k, w)]).length}/${t.words.length}</option>`; };
+  const groups = STAGES.map(([label, test]) => {
+    const keys = left.filter(test); keys.forEach(k => left.splice(left.indexOf(k), 1));
+    return keys.length ? `<optgroup label="${label}">${keys.map(option).join('')}</optgroup>` : '';
+  }).join('');
+  $('#track-tabs').innerHTML = `<select class="w-full text-sm" id="track-select" aria-label="Тема">${groups}</select>`;
+  $('#track-select').onchange = e => { cur.track = e.target.value; cur.i = firstUnlearned(); renderTrainer(); };
 }
 function firstUnlearned() {
   const ws = TRACKS[cur.track].words; const i = ws.findIndex(w => !S.learned[wid(cur.track, w)]); return i < 0 ? 0 : i;
@@ -223,6 +238,7 @@ function renderTrainer() {
 }
 function renderCard() {
   const tr = TRACKS[cur.track], w = curWord(), id = wid(cur.track, w), learned = !!S.learned[id];
+  if (!w.ex) cur.target = 'word';
   $('#card').innerHTML = `
     <div class="flex items-center justify-between mb-4">
       <span class="chip">${tr.icon} ${tr.name} · ${cur.i + 1}/${tr.words.length}</span>
@@ -238,7 +254,7 @@ function renderCard() {
       <div class="${w.hint ? '' : '!hidden'} mt-3 inline-block px-4 py-2 rounded-xl bg-amber-400/10 border border-amber-300/30 text-amber-200 text-sm">🗣 Читай по-русски: <b class="text-base">${w.hint}</b></div>
       <div class="${w.syl.length > 1 ? '' : 'hidden'} syl mt-3" id="syl">${w.syl.map(s => `<span>${s}</span>`).join('')}</div>
     </div>
-    <div class="rounded-2xl bg-white/5 p-4 my-3">
+    <div class="${w.ex ? '' : '!hidden'} rounded-2xl bg-white/5 p-4 my-3">
       <div class="text-xs uppercase tracking-wider text-slate-400 mb-1">Пример</div>
       <div class="text-lg">“${w.ex}”</div>
       <div class="text-sm text-slate-400 mt-1">${w.exRu}</div>
@@ -246,7 +262,7 @@ function renderCard() {
     <div id="ladder" class="rounded-2xl bg-white/5 p-3 mb-3"></div>
     <div class="flex items-center gap-2 text-sm text-slate-400 mb-3">Что проверяем:
       <button class="chip ${cur.target === 'word' ? '!bg-violet-600 text-white' : ''}" id="tg-word">Слово</button>
-      <button class="chip ${cur.target === 'ex' ? '!bg-violet-600 text-white' : ''}" id="tg-ex">Фраза целиком</button>
+      <button class="chip ${cur.target === 'ex' ? '!bg-violet-600 text-white' : ''} ${w.ex ? '' : '!hidden'}" id="tg-ex">Фраза целиком</button>
     </div>
     <div class="grid grid-cols-2 gap-3">
       <button class="btn" id="b-listen">🔊 Слушать</button>
@@ -506,7 +522,7 @@ function drawTimer() {
   $('#t-start').textContent = T.running ? '⏸ Пауза' : '▶ Старт';
   $('#mode-work').classList.toggle('btn-primary', T.mode === 'work');
   $('#mode-break').classList.toggle('btn-primary', T.mode === 'break');
-  document.title = T.running ? `${fmt(T.rem)} · ${T.mode === 'work' ? 'Фокус' : 'Перерыв'} — LinguaForge` : 'LinguaForge — English A1 → B2 за 16 недель';
+  document.title = T.running ? `${fmt(T.rem)} · ${T.mode === 'work' ? 'Фокус' : 'Перерыв'} — LinguaForge` : 'LinguaForge — English A1 → B1 за 16 недель';
 }
 function setMode(m) {
   clearInterval(T.iv); T.running = false; T.mode = m;
@@ -545,15 +561,16 @@ $('#t-break').onchange = () => { if (!T.running && T.mode === 'break') setMode('
 /* ============================================================
    МОДУЛЬ 4: ДОРОЖНАЯ КАРТА + B2 ШПАРГАЛКА
    ============================================================ */
+// Сроки из расчёта 3.5 ч в день и 15 новых слов в день (~1800 слов за 16 недель).
 const MONTHS = [
-  { n:1, level:'A1 → A2', title:'Фундамент', goal:'Звуки, базовая грамматика, 800 слов', check:'Контрольная точка: рассказать о себе и работе 1 минуту', weeks:[
-    ['Алфавит, фонетика (IPA), приветствия, to be','250'],['Артикли, местоимения, there is/are, числа, время, Present Simple','450'],['Present Continuous, can/must, вопросы и отрицания, быт и работа','650'],['Past Simple (правильные и неправильные глаголы), мини-тест A2','800']] },
-  { n:2, level:'A2 → B1', title:'Практика общения', goal:'Времена, модальные глаголы, 2000 слов', check:'Контрольная точка: диалог на 3 минуты по рабочей теме', weeks:[
-    ['Past Simple vs Continuous, Future (will / going to)','1000'],['Степени сравнения, quantifiers, модальные глаголы','1400'],['Present Perfect vs Past Simple, first conditional','1700'],['Phrasal verbs, деловое письмо и e-mail, тест B1-','2000']] },
-  { n:3, level:'B1 → B1+', title:'Профессиональный английский', goal:'Сложные конструкции и профтреки, 3500 слов', check:'Контрольная точка: 5-минутное интервью/собеседование', weeks:[
-    ['Second conditional, Passive Voice','2300'],['Reported speech, relative clauses','2700'],['Профтреки: DevOps, логистика, сезонная работа + подкасты','3100'],['Письменная речь, аудиоконспекты, тест B1+','3500']] },
-  { n:4, level:'B1+ → B2', title:'B2 и экзаменационная подготовка', goal:'Свободная речь и графики, 5000 слов', check:'Финал: полный mock-тест B2 (Reading, Listening, Writing, Speaking)', weeks:[
-    ['Third & mixed conditionals, wish, linking words','3900'],['Описание графиков, формальные письма, аргументация','4300'],['Speaking Part 2/3, mock-тесты Listening/Reading','4700'],['Финальный mock-тест B2, разбор ошибок, 5000 слов','5000']] }
+  { n:1, level:'A1', title:'Фундамент', goal:'Звуки, базовая грамматика, ~450 слов', check:'Контрольная точка: рассказать о себе 1 минуту', weeks:[
+    ['Алфавит, фонетика (IPA), приветствия, to be','100'],['Артикли, местоимения, there is/are, числа, время, Present Simple','200'],['Present Continuous, can/must, вопросы и отрицания, быт и работа','350'],['Past Simple (правильные и неправильные глаголы), мини-тест A1','450']] },
+  { n:2, level:'A1 → A2', title:'Практика общения', goal:'Времена, модальные глаголы, ~900 слов', check:'Контрольная точка: диалог на 3 минуты о себе и работе', weeks:[
+    ['Past Simple vs Continuous, Future (will / going to)','550'],['Степени сравнения, quantifiers, модальные глаголы','650'],['Present Perfect vs Past Simple, first conditional','800'],['Phrasal verbs, письмо и e-mail, тест A2','900']] },
+  { n:3, level:'A2 → B1', title:'Английский для IT', goal:'Сложные конструкции и IT-темы, ~1350 слов', check:'Контрольная точка: 3-минутное интервью/собеседование', weeks:[
+    ['Second conditional, Passive Voice','1000'],['Reported speech, relative clauses','1100'],['IT-темы: разработка, поддержка, команда + подкасты','1250'],['Письменная речь, аудиоконспекты, тест A2+','1350']] },
+  { n:4, level:'B1', title:'Уверенный B1', goal:'Свободнее говорить о работе, ~1800 слов', check:'Финал: пробный тест B1 (Reading, Listening, Writing, Speaking)', weeks:[
+    ['Third & mixed conditionals, wish, linking words','1450'],['Описание графиков, формальные письма, аргументация','1550'],['Собеседование и созвоны, задания на слух','1700'],['Пробный тест B1, разбор ошибок','1800']] }
 ];
 function renderRoadmap() {
   const ci = courseInfo();
@@ -573,6 +590,7 @@ function renderRoadmap() {
       }).join('')}</div>
       <div class="mt-3 text-xs text-amber-200 bg-amber-400/10 border border-amber-300/20 rounded-lg p-2">🎯 ${m.check}</div>
     </div>`).join('');
+  $('#months').insertAdjacentHTML('beforeend', '<div class="glass p-5 text-sm"><b>После 16 недель → B2</b><div class="text-slate-400 mt-1">B2 требует около 600 часов занятий. При 3.5 ч в день это ещё 2–3 месяца, всего около 6 месяцев. При 1 ч в день — около 20 месяцев. Это ориентиры, а не гарантия. Для B2 обязательны много слушать и говорить с живыми людьми: одного приложения мало.</div></div>');
   renderCheatsheet();
 }
 $('#start-date').onchange = e => { if (e.target.value) { S.start = e.target.value; save(); renderRoadmap(); updateGlobal(); toast('Дата старта обновлена'); } };
@@ -654,11 +672,11 @@ const dkey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.
 const STEPS = [
   { n:1, min:45, icon:'📚', title:'Словарный запас', goal:'15 слов', desc:'Сначала повторяем старые, потом учим 15 новых слов в тренажёре: слушаем, повторяем в микрофон, отмечаем выученные.', now:'Откройте тренажёр и выучите 15 слов: «0.6x» → «Слушать» → «Повторить (Микрофон)» → «Выучил слово».' },
   { n:2, min:60, icon:'✍️', title:'Грамматика и письмо', goal:'правило дня + 100 слов', desc:'Читаем правило дня и пишем мини-текст на 100 слов, применяя новую тему.', now:'Откройте правило дня, прочитайте примеры и напишите мини-текст на 100 слов.' },
-  { n:3, min:75, icon:'🎧', title:'Аудирование и говорение', goal:'диалог + shadowing', desc:'Ролевой диалог с AI вслух, затем shadowing и аудирование.', now:'Начните ролевой диалог: слушайте вопрос и отвечайте в микрофон. Потом — shadowing и аудирование.' },
+  { n:3, min:75, icon:'🎧', title:'Аудирование и говорение', goal:'диалог + shadowing', desc:'Ролевой диалог по сценарию вслух, затем shadowing и аудирование.', now:'Начните ролевой диалог: слушайте вопрос и отвечайте в микрофон. Потом — shadowing и аудирование.' },
   { n:4, min:30, icon:'🌙', title:'Пассивный фон и закрепление', goal:'чек-лист перед сном', desc:'Английский фоном и короткое закрепление дня перед сном.', now:'Включите английский фоном и пройдите чек-лист перед сном.' }
 ];
 const SUB = {
-  3: [['3a', 'Ролевой диалог с AI голосом', '25 мин'], ['3b', 'Shadowing: повторяй за диктором фразы из диалога', '20 мин'], ['3c', 'Аудирование: подкаст/видео + запись 2-минутного монолога', '30 мин']],
+  3: [['3a', 'Ролевой диалог по сценарию голосом', '25 мин'], ['3b', 'Shadowing: повторяй за диктором фразы из диалога', '20 мин'], ['3c', 'Аудирование: подкаст/видео + запись 2-минутного монолога', '30 мин']],
   4: [['4a', 'Подкаст / видео / сериал с английскими субтитрами фоном', '15 мин'], ['4b', 'Телефон и соцсети сегодня на английском', ''], ['4c', 'Прочитать вслух свой мини-текст из шага 2', '3 мин'], ['4d', 'Записать 3 новые фразы дня в заметки', '3 мин'], ['4e', 'Повторить 10 слов дня перед сном', '5 мин']]
 };
 const DEF_SC = { devops: 'standup', logistics: 'dispatch', seasonal: 'interview', charts: 'standup' };
@@ -824,7 +842,7 @@ function renderSteps() {
     } else if (s.n === 3) {
       widget = `<label class="block text-xs text-slate-400 mb-1">Сценарий диалога</label>
         <select class="w-full text-sm" onchange="S.sc3=this.value;save()">${SCENARIOS.map(sc => `<option value="${sc.id}" ${sc.id === sc3() ? 'selected' : ''}>${sc.icon} ${sc.title}</option>`).join('')}</select>${subList(3)}`;
-      btn = `<button class="btn ${c ? 'btn-primary' : ''} w-full mt-4" onclick="runStep(3)">Начать ролевой диалог с AI</button>`;
+      btn = `<button class="btn ${c ? 'btn-primary' : ''} w-full mt-4" onclick="runStep(3)">Начать ролевой диалог</button>`;
     } else {
       widget = `<div class="text-xs text-slate-400">Чек-лист перед сном</div>${subList(4)}`;
       btn = `<button class="btn ${c ? 'btn-primary' : ''} w-full mt-4" onclick="showTab('plan')">Открыть таймер и план дня</button>`;

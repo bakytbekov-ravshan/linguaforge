@@ -1,14 +1,14 @@
 // Общие настройки обеих страниц: язык изучения, тема, голос. Загружается в <head>.
 (() => {
   const KEY = 'linguaforge_ui';
-  const ui = { theme: 'calm', lang: 'en', voice: { en: '', ar: '' }, pitch: 1, gem: { on: false, url: '', en: 'Orus', ar: 'Charon' } };
+  const ui = { theme: 'calm', lang: 'en', voice: { en: '', ar: '', de: '' }, pitch: 1, gem: { on: false, url: '', en: 'Orus', ar: 'Charon' } };
   try { Object.assign(ui, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   ui.gem = Object.assign({ on: false, url: '', en: 'Orus', ar: 'Charon' }, ui.gem || {});
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch (e) {} };
-  const page = /arabic\.html$/.test(location.pathname) ? 'ar' : /hifz\.html$/.test(location.pathname) ? 'hf' : 'en';
+  const page = /arabic\.html$/.test(location.pathname) ? 'ar' : /hifz\.html$/.test(location.pathname) ? 'hf' : /german\.html$/.test(location.pathname) ? 'de' : 'en';
 
   // Открыли приложение с иконки, а последним был арабский.
-  if (page === 'en' && ui.lang === 'ar' && !sessionStorage.getItem(KEY)) { sessionStorage.setItem(KEY, '1'); location.replace('arabic.html'); }
+  if (page === 'en' && (ui.lang === 'ar' || ui.lang === 'de') && !sessionStorage.getItem(KEY)) { sessionStorage.setItem(KEY, '1'); location.replace(ui.lang === 'ar' ? 'arabic.html' : 'german.html'); }
   sessionStorage.setItem(KEY, '1');
   if (page !== 'hf') { ui.lang = page; save(); }
 
@@ -24,11 +24,11 @@
   const synth = window.speechSynthesis;
   // Шуточные/роботизированные голоса macOS и iOS: не прячем, а убираем в отдельную группу и не выбираем сами.
   const NOVELTY = /Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Wobble|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Zarvox/i;
-  const MALE = /Daniel|Aaron|Arthur|Alex|Oliver|Gordon|Rishi|Tom\b|Evan|Nathan|Maged|Majed|Tarik|David|Mark|Guy|George|Ryan|Hamed|Naayf|Eddy|Reed|Rocko|Grandpa|Fred|Ralph|Junior|James|Thomas|Lee|Reed|Daniel|\bMale\b/i;
-  const FEMALE = /Samantha|Karen|Moira|Tessa|Ava|Allison|Susan|Zoe|Nicky|Catherine|Martha|Serena|Zira|Hazel|Aria|Jenny|Laila|Mariam|Hoda|Zariyah|Flo|Sandy|Shelley|Grandma|Kathy|Fiona|Veena|Victoria|\bFemale\b/i;
+  const MALE = /Daniel|Aaron|Arthur|Alex|Oliver|Gordon|Rishi|Tom\b|Evan|Nathan|Maged|Majed|Tarik|David|Mark|Guy|George|Ryan|Hamed|Naayf|Eddy|Reed|Rocko|Grandpa|Fred|Ralph|Junior|James|Thomas|Lee|Markus|Yannick|Martin|Viktor|Stefan|Conrad|\bMale\b/i;
+  const FEMALE = /Samantha|Karen|Moira|Tessa|Ava|Allison|Susan|Zoe|Nicky|Catherine|Martha|Serena|Zira|Hazel|Aria|Jenny|Laila|Mariam|Hoda|Zariyah|Flo|Sandy|Shelley|Grandma|Kathy|Fiona|Veena|Victoria|Anna|Petra|Helena|Katja|Marlene|\bFemale\b/i;
   const voicesFor = l => synth.getVoices().filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(l));
   const isMale = n => MALE.test(n) && !/Female/i.test(n) && !FEMALE.test(n);
-  const PREF = /Daniel|Aaron|Arthur|Gordon|Eddy|Reed|Rocko|Alex|Oliver|Rishi|Evan|Nathan|Tom\b|Maged|Majed|Tarik|Hamed|Naayf|Fred|Ralph/i;
+  const PREF = /Daniel|Aaron|Arthur|Gordon|Eddy|Reed|Rocko|Alex|Oliver|Rishi|Evan|Nathan|Tom\b|Maged|Majed|Tarik|Hamed|Naayf|Markus|Yannick|Martin|Fred|Ralph/i;
   // Пока голос не выбран вручную, берём мужской (если он есть на устройстве).
   const autoMale = l => { const m = voicesFor(l).filter(v => isMale(v.name) && !NOVELTY.test(v.name)); return m.find(v => PREF.test(v.name) && /^en-(US|GB)/i.test(v.lang)) || m.find(v => PREF.test(v.name)) || m[0]; };
   const chosen = l => voicesFor(l).find(v => v.voiceURI === ui.voice[l]) || (ui.voice[l] === 'female' ? null : autoMale(l));
@@ -85,7 +85,7 @@
     };
     synth.speak = u => {
       const l = (u.lang || 'en').slice(0, 2).toLowerCase();
-      if (gemReady() && (l === 'en' || l === 'ar') && u.text) { gemSpeak(u, l).then(ok => { if (!ok) deviceSpeak(u); }); return; }
+      if (gemReady() && (l === 'en' || l === 'ar' || l === 'de') && u.text) { gemSpeak(u, l).then(ok => { if (!ok) deviceSpeak(u); }); return; }
       deviceSpeak(u);
     };
     window.__lfGem = { speak: (text, l) => { const u = new SpeechSynthesisUtterance(text); u.lang = l === 'ar' ? 'ar-SA' : 'en-US'; synth.cancel(); synth.speak(u); } };
@@ -95,8 +95,8 @@
   document.addEventListener('DOMContentLoaded', () => {
     const bar = document.createElement('div');
     bar.className = 'max-w-5xl mx-auto px-4 pt-3 flex items-center gap-1.5';
-    const link = (l, href, text) => `<a href="${href}" data-lang="${l}" class="px-3 py-2 rounded-xl text-sm font-semibold border ${page === l ? 'bg-violet-600 border-transparent text-white' : 'border-white/15 text-slate-300'}">${text}</a>`;
-    bar.innerHTML = link('en', 'index.html', 'English') + link('ar', 'arabic.html', 'العربية') + link('hf', 'hifz.html', '📖 Хифз') +
+    const link = (l, href, text) => `<a href="${href}" data-lang="${l}" class="px-2.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap border ${page === l ? 'bg-violet-600 border-transparent text-white' : 'border-white/15 text-slate-300'}">${text}</a>`;
+    bar.innerHTML = link('en', 'index.html', 'English') + link('ar', 'arabic.html', 'العربية') + link('de', 'german.html', 'Deutsch') + link('hf', 'hifz.html', '📖 Хифз') +
       '<button type="button" id="ui-open" class="ml-auto px-3 py-2 rounded-xl text-sm font-semibold border border-white/15 text-slate-300">⚙</button>';
     document.body.prepend(bar);
     bar.querySelectorAll('a').forEach(a => a.onclick = () => { ui.lang = a.dataset.lang; save(); });
@@ -121,7 +121,7 @@
     const sty = 'width:100%;margin-top:4px;border-radius:12px;padding:8px;border:1px solid rgba(255,255,255,.15);font-size:16px;background:rgb(var(--panel));color:rgb(var(--text))';
     const gemBlock = () => `<div class="mt-5 p-3 rounded-2xl border border-white/15">
         <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" data-gem-on ${ui.gem.on ? 'checked' : ''}> ✨ Голоса Gemini (нужен интернет)</label>
-        <div class="text-xs text-slate-400 mt-1">Естественные голоса для английского и арабского. Без интернета или при ошибке включается голос телефона.</div>
+        <div class="text-xs text-slate-400 mt-1">Естественные голоса для английского, арабского и немецкого (для немецкого берётся голос, выбранный для английского). Без интернета или при ошибке включается голос телефона.</div>
         <label class="block text-sm mt-3">Адрес посредника (Cloudflare Worker)
           <input data-gem-url type="url" inputmode="url" placeholder="https://...workers.dev" value="${esc(ui.gem.url)}" style="${sty}"></label>
         <label class="block text-sm mt-3">Английский: голос<select data-gem-en style="${sty}">${gemOpts(ui.gem.en)}</select></label>
@@ -134,7 +134,7 @@
         <div class="flex justify-between items-center"><b class="text-lg">⚙ Настройки</b><button type="button" data-close class="px-3 py-1">✕</button></div>
         <div class="text-sm mt-3 mb-1">Тема</div>
         <div class="grid grid-cols-3 gap-2">${[['calm', '🌙 Спокойная'], ['light', '☀ Светлая'], ['rose', '🌸 Розовая']].map(([k, t]) => `<button type="button" data-th="${k}" class="p-2 rounded-xl border text-sm ${ui.theme === k ? 'border-violet-400 bg-violet-500/20' : 'border-white/15'}">${t}</button>`).join('')}</div>
-        ${select('en', 'Английский голос')}${select('ar', 'Арабский голос')}
+        ${select('en', 'Английский голос')}${select('ar', 'Арабский голос')}${select('de', 'Немецкий голос')}
         <label class="block text-sm mt-4">Тембр голоса
           <select data-pitch class="w-full mt-1 rounded-xl p-2 border border-white/15" style="background:rgb(var(--panel));color:rgb(var(--text))">
             ${[[1, 'Обычный'], [0.85, 'Чуть ниже'], [0.7, 'Ниже (глубже)'], [1.15, 'Выше']].map(([v, t]) => `<option value="${v}" ${(ui.pitch || 1) === v ? 'selected' : ''}>${t}</option>`).join('')}
@@ -159,8 +159,8 @@
       const th = e.target.closest('[data-th]'), test = e.target.closest('[data-test]');
       if (th) { ui.theme = th.dataset.th; save(); applyTheme(); render(); }
       if (test && synth) {
-        const l = test.dataset.test, u = new SpeechSynthesisUtterance(l === 'ar' ? 'السلام عليكم، كيف حالك؟' : 'Hello! Nice to meet you. How are you today?');
-        u.lang = l === 'ar' ? 'ar-SA' : 'en-US'; u.rate = 0.9; synth.cancel(); synth.speak(u);
+        const l = test.dataset.test, u = new SpeechSynthesisUtterance(l === 'de' ? 'Hallo! Wie geht es dir heute?' : l === 'ar' ? 'السلام عليكم، كيف حالك؟' : 'Hello! Nice to meet you. How are you today?');
+        u.lang = l === 'de' ? 'de-DE' : l === 'ar' ? 'ar-SA' : 'en-US'; u.rate = 0.9; synth.cancel(); synth.speak(u);
       }
     };
     box.oninput = e => { const g = e.target.closest('[data-gem-url]'); if (g) { ui.gem.url = g.value.trim(); save(); } };

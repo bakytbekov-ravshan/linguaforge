@@ -83,7 +83,7 @@
 
   $('#backup-save').onclick = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, arabic: localStorage.getItem('arabic_trainer_v1'), hifz: localStorage.getItem('linguaforge_hifz') })], { type: 'application/json' }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, arabic: localStorage.getItem('arabic_trainer_v1'), hifz: localStorage.getItem('linguaforge_hifz'), german: localStorage.getItem('lf_german'), canada: localStorage.getItem('lf_canada'), rules: ['en', 'ar', 'de'].map(l => localStorage.getItem('lf_rules_' + l)) })], { type: 'application/json' }));
     a.download = `linguaforge-backup-${todayKey()}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -98,6 +98,10 @@
     if (!confirm('Заменить текущий прогресс данными из файла?')) return;
     if (typeof data.arabic === 'string') localStorage.setItem('arabic_trainer_v1', data.arabic);
     if (typeof data.hifz === 'string') localStorage.setItem('linguaforge_hifz', data.hifz);
+    if (typeof data.german === 'string') localStorage.setItem('lf_german', data.german);
+    if (Array.isArray(data.rules)) ['en', 'ar', 'de'].forEach((l, i) => { if (typeof data.rules[i] === 'string') localStorage.setItem('lf_rules_' + l, data.rules[i]); });
+    if (typeof data.canada === 'string') localStorage.setItem('lf_canada', data.canada);
+    delete data.german; delete data.rules; delete data.canada;
     delete data.hifz;
     delete data.arabic;
     S = Object.assign(loadState(), data); save(); location.reload();
