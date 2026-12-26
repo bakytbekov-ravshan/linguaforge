@@ -6,7 +6,9 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const pad = n => String(n).padStart(2, '0');
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
 const LS = 'linguaforge_v1';
-const GOAL = 5000;
+const GOAL_B1 = 1800, GOAL_B2 = 5000;
+const goal = () => totalWords() < GOAL_B1 ? GOAL_B1 : GOAL_B2;
+const goalName = () => goal() === GOAL_B1 ? 'B1' : 'B2';
 
 function loadState() {
   const def = { learned: {}, manual: 0, start: null, checks: {}, logs: {}, pomos: {}, dlg: {}, tab: 'start', days: {}, manualLog: {}, pron: {}, onboarded: false, track: 'a1', sc3: null, automic: false };
@@ -133,8 +135,8 @@ function calcStreak() {
   return streak;
 }
 function updateGlobal() {
-  const t = totalWords(), pct = Math.min(100, t / GOAL * 100);
-  $('#gp-label').textContent = `Словарь: ${t} / ${GOAL} (${pct.toFixed(1)}%)`;
+  const t = totalWords(), GOAL = goal(), pct = Math.min(100, t / GOAL * 100);
+  $('#gp-label').textContent = `Словарь до ${goalName()}: ${t} / ${GOAL} (${pct.toFixed(1)}%)`;
   $('#gp-bar').style.width = pct + '%';
   if (window.reviewBadge) reviewBadge();
   const ci = courseInfo();
@@ -328,7 +330,7 @@ function toggleLearned() {
   const w = curWord(), id = wid(cur.track, w);
   if (S.learned[id]) { delete S.learned[id]; toast('Отметка снята (−1)'); save(); renderTrainer(); return; }
   if (SR && (S.pron[id] || 0) < 80 && !confirm('Микрофон ещё не показал для этого слова точность 80% и выше.\n\nОтметить «Выучил» всё равно?')) return;
-  S.learned[id] = Date.now(); save(); toast(`+1 слово! Всего: ${totalWords()} / ${GOAL} · сегодня ${wordsToday()} / ${WORDS_GOAL}`); autoStep1();
+  S.learned[id] = Date.now(); save(); toast(`+1 слово! Всего: ${totalWords()} / ${goal()} · сегодня ${wordsToday()} / ${WORDS_GOAL}`); autoStep1();
   const tr = TRACKS[cur.track];
   renderTrainer();
   const nxt = tr.words.findIndex((x, idx) => idx > cur.i && !S.learned[wid(cur.track, x)]);
@@ -779,7 +781,7 @@ function renderStatus() {
     const dn = isDone(s.n), c = cs === s.n;
     return `<span title="Шаг ${s.n}: ${s.title}" class="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center ${dn ? 'bg-emerald-500 text-white' : c ? 'bg-fuchsia-600 text-white ring-2 ring-fuchsia-300' : 'bg-white/10 text-slate-400'}">${dn ? '✓' : s.n}</span>`;
   }).join('');
-  $('#btn-continue').innerHTML = cs ? `▶ Продолжить текущий шаг <span class="hidden sm:inline">(Шаг ${cs})</span>` : '🎉 День выполнен';
+  $('#btn-continue').innerHTML = cs ? `<span>▶ Продолжить<span class="tfull"> текущий шаг</span> <span class="hidden sm:inline">(Шаг ${cs})</span></span>` : '🎉 День выполнен';
   const st = cs ? STEPS[cs - 1] : null;
   $('#what-pop').innerHTML = st ? `
     <div class="text-xs uppercase tracking-wider text-fuchsia-300 font-semibold">Сейчас</div>

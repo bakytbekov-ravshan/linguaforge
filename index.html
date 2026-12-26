@@ -64,26 +64,26 @@
   <div class="max-w-7xl mx-auto px-4 py-3">
     <div class="flex flex-wrap items-center gap-3 justify-between">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-xl shadow-lg">🎧</div>
+        <div id="logo-ic" class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-xl shadow-lg">🎧</div>
         <div>
           <div class="font-extrabold tracking-tight text-lg leading-none">LinguaForge</div>
-          <div class="text-[11px] text-slate-400">English A1 → B1 за 16 недель · потом B2</div>
+          <div id="logo-sub" class="text-[11px] text-slate-400">English A1 → B1 за 16 недель · потом B2</div>
         </div>
       </div>
       <nav id="nav" class="flex gap-1 overflow-x-auto scroll-thin max-w-full">
-        <button class="tabbtn" data-tab="start">🚀 Старт дня</button>
-        <button class="tabbtn" data-tab="canada">🎯 Канада</button>
-        <button class="tabbtn" data-tab="trainer">🎙 Тренажёр</button>
-        <button class="tabbtn" data-tab="review">🔁 Повторение <span id="review-badge" class="chip hidden"></span></button>
-        <button class="tabbtn" data-tab="listen">🎧 Слушать и читать</button>
-        <button class="tabbtn" data-tab="interview">💼 Интервью</button>
-        <button class="tabbtn" data-tab="rules">📏 Правила</button>
-        <button class="tabbtn" data-tab="dialogs">💬 Диалоги</button>
-        <button class="tabbtn" data-tab="plan">⏱ План дня</button>
-        <button class="tabbtn" data-tab="roadmap">🗺 Дорожная карта</button>
+        <button class="tabbtn" data-tab="start"><span>🚀</span> <span class="tfull">Старт дня</span><span class="tshort">Старт</span></button>
+        <button class="tabbtn" data-tab="canada"><span>🎯</span> <span>Канада</span></button>
+        <button class="tabbtn" data-tab="trainer"><span>🎙</span> <span>Тренажёр</span></button>
+        <button class="tabbtn" data-tab="review"><span>🔁</span> <span class="tfull">Повторение</span><span class="tshort">Повтор</span> <span id="review-badge" class="chip hidden"></span></button>
+        <button class="tabbtn" data-tab="listen"><span>🎧</span> <span class="tfull">Слушать и читать</span><span class="tshort">Слушать</span></button>
+        <button class="tabbtn" data-tab="interview"><span>💼</span> <span>Интервью</span></button>
+        <button class="tabbtn" data-tab="rules"><span>📏</span> <span>Правила</span></button>
+        <button class="tabbtn" data-tab="dialogs"><span>💬</span> <span>Диалоги</span></button>
+        <button class="tabbtn" data-tab="plan"><span>⏱</span> <span class="tfull">План дня</span><span class="tshort">План</span></button>
+        <button class="tabbtn" data-tab="roadmap"><span>🗺</span> <span class="tfull">Дорожная карта</span><span class="tshort">Карта</span></button>
       </nav>
-      <div class="flex gap-2 text-xs">
-        <button class="chip hover:bg-white/20" onclick="showOnboarding()" title="Инструкция за 30 секунд">❓ Инструкция</button>
+      <div id="head-chips" class="flex gap-2 text-xs">
+        <button class="chip hover:bg-white/20" onclick="showOnboarding()" title="Инструкция за 30 секунд">❓<span class="tfull"> Инструкция</span></button>
         <span class="chip" id="chip-streak">🔥 0 дн.</span>
       </div>
     </div>
@@ -95,15 +95,15 @@
       </div>
       <div class="flex items-center gap-2">
         <div class="relative" id="what-wrap">
-          <button class="btn !py-2 !px-3 text-sm" id="btn-what" onclick="toggleWhat()">❓ Что делать сейчас?</button>
+          <button class="btn !py-2 !px-3 text-sm" id="btn-what" onclick="toggleWhat()"><span>❓ Что делать<span class="tfull"> сейчас</span>?</span></button>
           <div id="what-pop" class="hidden absolute right-0 top-full mt-2 w-80 max-w-[88vw] rounded-2xl p-4 border border-fuchsia-400/40 shadow-2xl z-50" style="background:rgb(var(--panel))"></div>
         </div>
-        <button class="btn btn-primary !py-2 !px-3 text-sm" id="btn-continue" onclick="continueStep()">▶ Продолжить текущий шаг</button>
+        <button class="btn btn-primary !py-2 !px-3 text-sm" id="btn-continue" onclick="continueStep()"><span>▶ Продолжить<span class="tfull"> текущий шаг</span></span></button>
       </div>
     </div>
     <div class="mt-3">
       <div class="flex justify-between text-xs text-slate-400 mb-1">
-        <span id="gp-label">Словарь: 0 / 5000</span>
+        <span id="gp-label">Словарь до B1: 0 / 1800</span>
         <span id="gp-pace"></span>
       </div>
       <div class="bar"><div id="gp-bar" class="bg-gradient-to-r from-violet-500 via-fuchsia-500 to-emerald-400" style="width:0%"></div></div>

@@ -11,3 +11,24 @@ html[data-theme=light] .glass{background:rgb(var(--panel));box-shadow:0 1px 3px 
 /* Самые узкие экраны (320px): компактная панель языков */
 @media (max-width:360px){#lf-bar{padding-left:.5rem;padding-right:.5rem;gap:.25rem}#lf-bar a,#lf-bar button{padding-left:.4rem;padding-right:.4rem;font-size:.75rem}}
 #dlg-text{min-width:0}
+
+/* Телефоны: все вкладки видны, шапка ниже, кнопки крупнее */
+.tshort{display:none}
+@media (max-width:640px){
+  .tshort{display:inline}.tfull{display:none}
+  header>div{padding-top:.5rem;padding-bottom:.5rem}
+  header>div>div:first-child{gap:.5rem}
+  #logo-ic,#logo-sub{display:none}
+  #head-chips{align-items:center}
+  #nav:has(.tabbtn){order:3;width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.25rem;overflow:visible}
+  #nav .tabbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;min-height:44px;padding:.25rem .1rem;font-size:.68rem;line-height:1.15;position:relative}
+  #nav #review-badge{position:absolute;top:0;right:0;padding:0 .35rem}
+  #statusbar{margin-top:.5rem;padding:.4rem .6rem;row-gap:.35rem}
+  #statusbar>div:last-child{width:100%}
+  #statusbar>div:last-child>*{flex:1}
+  #what-wrap>button{width:100%}
+  header>div>div:last-child{margin-top:.5rem}
+}
+/* Пальцем удобно нажимать */
+@media (max-width:640px){.btn,select,input[type=text],button.chip,#lf-bar a,#lf-bar button{min-height:40px}button.chip,#lf-bar a,#lf-bar button{display:inline-flex;align-items:center;justify-content:center}button.chip.hidden{display:none}}
+@media (max-width:640px){#st-week,#gp-pace{display:none}#st-day+#st-week+#st-dots{margin-left:auto}#statusbar>div:first-child{width:100%}#statusbar .btn{padding-top:.35rem!important;padding-bottom:.35rem!important}#nav .tabbtn{min-height:42px}main button{min-height:36px}footer button{min-height:36px}}

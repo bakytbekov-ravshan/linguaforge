@@ -83,7 +83,7 @@
 
   $('#backup-save').onclick = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, arabic: localStorage.getItem('arabic_trainer_v1'), hifz: localStorage.getItem('linguaforge_hifz'), german: localStorage.getItem('lf_german'), canada: localStorage.getItem('lf_canada'), listen: localStorage.getItem('lf_listen'), interview: localStorage.getItem('lf_interview'), rules: ['en', 'ar', 'de'].map(l => localStorage.getItem('lf_rules_' + l)) })], { type: 'application/json' }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, arabic: localStorage.getItem('arabic_trainer_v1'), hifz: localStorage.getItem('linguaforge_hifz'), german: localStorage.getItem('lf_german'), quran: localStorage.getItem('linguaforge_quran'), ui: localStorage.getItem('linguaforge_ui'), canada: localStorage.getItem('lf_canada'), listen: localStorage.getItem('lf_listen'), interview: localStorage.getItem('lf_interview'), rules: ['en', 'ar', 'de'].map(l => localStorage.getItem('lf_rules_' + l)) })], { type: 'application/json' }));
     a.download = `linguaforge-backup-${todayKey()}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -98,12 +98,14 @@
     if (!confirm('Заменить текущий прогресс данными из файла?')) return;
     if (typeof data.arabic === 'string') localStorage.setItem('arabic_trainer_v1', data.arabic);
     if (typeof data.hifz === 'string') localStorage.setItem('linguaforge_hifz', data.hifz);
+    if (typeof data.quran === 'string') localStorage.setItem('linguaforge_quran', data.quran);
+    if (typeof data.ui === 'string') localStorage.setItem('linguaforge_ui', data.ui);
     if (typeof data.german === 'string') localStorage.setItem('lf_german', data.german);
     if (Array.isArray(data.rules)) ['en', 'ar', 'de'].forEach((l, i) => { if (typeof data.rules[i] === 'string') localStorage.setItem('lf_rules_' + l, data.rules[i]); });
     if (typeof data.canada === 'string') localStorage.setItem('lf_canada', data.canada);
     if (typeof data.interview === 'string') localStorage.setItem('lf_interview', data.interview);
     if (typeof data.listen === 'string') localStorage.setItem('lf_listen', data.listen);
-    delete data.german; delete data.rules; delete data.canada; delete data.listen; delete data.interview;
+    delete data.quran; delete data.ui; delete data.german; delete data.rules; delete data.canada; delete data.listen; delete data.interview;
     delete data.hifz;
     delete data.arabic;
     S = Object.assign(loadState(), data); save(); location.reload();
